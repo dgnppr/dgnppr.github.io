@@ -9,7 +9,7 @@ comment     : true
 latex       : true
 status      : complete
 public      : true
-featured    : 6
+featured    : 5
 parent      : [[/essay]]
 confidence  : medium
 relations:
