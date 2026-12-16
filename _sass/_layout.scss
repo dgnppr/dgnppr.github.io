@@ -916,3 +916,17 @@ body {
   .kg-modal-overlay, .kg-modal { transition: none !important; }
   .gp-chip { transition: none; }
 }
+
+// 체크리스트(- [ ]): 불렛 없이 체크박스만 표시
+.post-content li.task-list-item {
+    list-style: none;
+    position: relative;
+
+    > .task-list-item-checkbox,
+    > p:first-child > .task-list-item-checkbox {
+        position: absolute;
+        left: -1.4em;
+        top: 0.55em;
+        margin: 0;
+    }
+}
