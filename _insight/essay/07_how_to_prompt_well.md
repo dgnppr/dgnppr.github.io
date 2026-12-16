@@ -6,7 +6,7 @@ updated : 2026-02-04 00:00:00 +0900
 tag     : prompt ai llm work essay
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/essay]]
 latex   : true
 status  : complete

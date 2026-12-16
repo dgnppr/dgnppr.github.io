@@ -7,7 +7,7 @@ updated : 2024-01-25 00:00:00 +0900
 tag     : spring-boot transaction code-analysis
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/spring-boot]]
 latex   : true
 status  : complete

@@ -7,7 +7,7 @@ updated : 2023-12-31 00:00:00 +0900
 tag     : java os
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/essay]]
 latex   : true
 status  : complete

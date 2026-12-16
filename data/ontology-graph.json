@@ -239,27 +239,6 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.28
     },
-    "concept/data-architect/00_what_is_medaliion_architecture": {
-      "id": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "concept",
-      "title": "메달리언 아키텍처란 무엇인가",
-      "path": "_concept/data-architect/00_what_is_medaliion_architecture.md",
-      "status": "complete",
-      "tags": [
-        "data-architect",
-        "design-pattern",
-        "data-architecture",
-        "medallion"
-      ],
-      "date": "2026-05-22",
-      "confidence": "high",
-      "mentioned_terms": [],
-      "content_depth": 0.68,
-      "importance": 20,
-      "depth": 0.89,
-      "unanswered_questions": 0,
-      "learning_pressure": 2.24
-    },
     "concept/data-architect/02_how_to_architect_medallion_well": {
       "id": "concept/data-architect/02_how_to_architect_medallion_well",
       "type": "concept",
@@ -394,10 +373,10 @@
         "운영"
       ],
       "content_depth": 0.85,
-      "importance": 3,
-      "depth": 0.55,
+      "importance": 1,
+      "depth": 0.52,
       "unanswered_questions": 0,
-      "learning_pressure": 1.36
+      "learning_pressure": 0.48
     },
     "concept/data-engineering/01_lakehouse_table_formats": {
       "id": "concept/data-engineering/01_lakehouse_table_formats",
@@ -476,10 +455,10 @@
         "Hudi"
       ],
       "content_depth": 0.85,
-      "importance": 9,
-      "depth": 0.85,
+      "importance": 5,
+      "depth": 0.8,
       "unanswered_questions": 0,
-      "learning_pressure": 1.37
+      "learning_pressure": 1.01
     },
     "concept/data-engineering/02_file_and_memory_formats": {
       "id": "concept/data-engineering/02_file_and_memory_formats",
@@ -508,56 +487,10 @@
         "toPandas()"
       ],
       "content_depth": 1,
-      "importance": 3,
-      "depth": 0.93,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.23
-    },
-    "concept/data-engineering/03_what_is_data_lake": {
-      "id": "concept/data-engineering/03_what_is_data_lake",
-      "type": "concept",
-      "title": "데이터 레이크란 무엇인가",
-      "path": "_concept/data-engineering/03_what_is_data_lake.md",
-      "status": "complete",
-      "tags": [
-        "data-lake",
-        "catalog",
-        "data-engineering"
-      ],
-      "date": "2026-08-08",
-      "valid_from": "Wed",
-      "confidence": "high",
-      "mentioned_terms": [
-        "dt=2026-08-19",
-        "dt",
-        "WHERE dt = '2026-08-19'"
-      ],
-      "content_depth": 1,
-      "importance": 3,
-      "depth": 0.95,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.15
-    },
-    "concept/data-engineering/04_what_is_lakehouse": {
-      "id": "concept/data-engineering/04_what_is_lakehouse",
-      "type": "concept",
-      "title": "데이터 레이크하우스란 무엇인가",
-      "path": "_concept/data-engineering/04_what_is_lakehouse.md",
-      "status": "complete",
-      "tags": [
-        "lakehouse",
-        "table-format",
-        "data-engineering"
-      ],
-      "date": "2026-08-15",
-      "valid_from": "Wed",
-      "confidence": "medium",
-      "mentioned_terms": [],
-      "content_depth": 1,
       "importance": 1,
-      "depth": 0.83,
+      "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 0.18
+      "learning_pressure": 0.1
     },
     "concept/data-engineering/05_data_ingestion_patterns_chapter_02": {
       "id": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
@@ -625,96 +558,6 @@
       "depth": 0.93,
       "unanswered_questions": 0,
       "learning_pressure": 0.08
-    },
-    "concept/databricks/01_databricks_intro": {
-      "id": "concept/databricks/01_databricks_intro",
-      "type": "concept",
-      "title": "Databricks Lakehouse와 핵심 용어",
-      "path": "_concept/databricks/01_databricks_intro.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "spark",
-        "lakehouse",
-        "certification"
-      ],
-      "date": "2026-08-26",
-      "valid_from": "Thu",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "%sql",
-        "createOrReplaceTempView",
-        "createOrReplaceGlobalTempView",
-        "dev",
-        "prod",
-        "mode: production",
-        "dbutils",
-        "assertEqual",
-        "chispa",
-        "quinn",
-        "collect()"
-      ],
-      "content_depth": 0.83,
-      "importance": 10,
-      "depth": 0.62,
-      "unanswered_questions": 0,
-      "learning_pressure": 3.85
-    },
-    "concept/databricks/02_delta_lake_transaction_log": {
-      "id": "concept/databricks/02_delta_lake_transaction_log",
-      "type": "concept",
-      "title": "Delta Lake 트랜잭션 로그 동작 원리",
-      "path": "_concept/databricks/02_delta_lake_transaction_log.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "delta-lake",
-        "spark"
-      ],
-      "date": "2026-08-28",
-      "valid_from": "Thu",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "retentionDurationCheck",
-        "ConcurrentAppendException",
-        "ConcurrentDeleteReadException"
-      ],
-      "content_depth": 0.85,
-      "importance": 7,
-      "depth": 0.6,
-      "unanswered_questions": 0,
-      "learning_pressure": 2.82
-    },
-    "concept/databricks/03_spark_cluster_types": {
-      "id": "concept/databricks/03_spark_cluster_types",
-      "type": "concept",
-      "title": "Spark 클러스터 종류",
-      "path": "_concept/databricks/03_spark_cluster_types.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "spark",
-        "cluster"
-      ],
-      "date": "2026-09-01",
-      "valid_from": "Thu",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "trigger(availableNow=True)",
-        "checkpointLocation",
-        "coalescePartitions",
-        "skewJoin",
-        "explode",
-        "outputMode",
-        "append",
-        "update",
-        "complete"
-      ],
-      "content_depth": 0.77,
-      "importance": 5,
-      "depth": 0.57,
-      "unanswered_questions": 0,
-      "learning_pressure": 2.15
     },
     "concept/databricks/04_unity_catalog_governance": {
       "id": "concept/databricks/04_unity_catalog_governance",
@@ -804,76 +647,6 @@
       "depth": 0.6,
       "unanswered_questions": 0,
       "learning_pressure": 0.4
-    },
-    "concept/dbt/00_what_is_dbt": {
-      "id": "concept/dbt/00_what_is_dbt",
-      "type": "concept",
-      "title": "dbt란 무엇이고 어떻게 동작하는가",
-      "path": "_concept/dbt/00_what_is_dbt.md",
-      "status": "draft",
-      "tags": [
-        "dbt",
-        "elt",
-        "data-transformation",
-        "data-engineering"
-      ],
-      "date": "2025-06-01",
-      "confidence": "high",
-      "mentioned_terms": [
-        "revenue",
-        "ref()",
-        "source()",
-        "dbt",
-        "ref",
-        "models/",
-        "CREATE TABLE",
-        "dbt run",
-        "target/compiled/",
-        "source",
-        "view",
-        "table",
-        "incremental",
-        "ephemeral",
-        "CREATE VIEW",
-        "target",
-        "dbt debug",
-        "dbt compile",
-        "dbt test",
-        "dbt build",
-        "run",
-        "test",
-        "build",
-        "는 하류,",
-        "state:",
-        "실행 순서",
-        "안에서",
-        "컴파일하고 실행 순서를 잡아 실행하는",
-        "자동",
-        "의존성 관리",
-        "모델(model)",
-        "딱 하나의 `SELECT` 문",
-        "생성해서",
-        "로직",
-        "껍데기",
-        "컴파일(compile):",
-        "실행(run):",
-        "하드코딩하지 않고",
-        "환경 이식성:",
-        "의존성 자동 추론:",
-        "스스로",
-        "실행 순서를 사람이 지정하지 않아도",
-        "한 번만",
-        "어떤 물리적 형태로",
-        "설정으로",
-        "접속 정보",
-        "DAG 순서로 통합",
-        "자동 생성"
-      ],
-      "content_depth": 0.77,
-      "importance": 5,
-      "depth": 0.64,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.78
     },
     "concept/dbt/01_dbt_core_features": {
       "id": "concept/dbt/01_dbt_core_features",
@@ -1144,393 +917,6 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.2
     },
-    "concept/java/00_what_is_java_virtual_thread": {
-      "id": "concept/java/00_what_is_java_virtual_thread",
-      "type": "concept",
-      "title": "JDK 21 Virtual Thread는 무엇인가",
-      "path": "_concept/java/00_what_is_java_virtual_thread.md",
-      "status": "complete",
-      "tags": [
-        "os",
-        "java"
-      ],
-      "date": "2024-02-13",
-      "confidence": "high",
-      "mentioned_terms": [
-        "OS 스레드",
-        "Platform",
-        "Context Switching",
-        "Project Loom",
-        "Virtual Thread",
-        "JDK 21",
-        "scheduler",
-        "ForkJoinPool",
-        "carrier thread",
-        "platform thread",
-        "carrierThread",
-        "workQueue",
-        "runContinuation",
-        "Work Queue",
-        "forkJoinPool",
-        "work stealing",
-        "work queue",
-        "park",
-        "unpark",
-        "submitRunContinuation()",
-        "unmount()",
-        "unmount",
-        "pop",
-        "synchroinzed",
-        "parallelStream",
-        "Virutal Thead",
-        "Carrier Thread",
-        "Pinning이",
-        "ReentrantLock"
-      ],
-      "content_depth": 1,
-      "importance": 5,
-      "depth": 0.93,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.38
-    },
-    "concept/java/01_producer_extends_consumer_super": {
-      "id": "concept/java/01_producer_extends_consumer_super",
-      "type": "concept",
-      "title": "제네릭 - Producer Extends, Consumer Super",
-      "path": "_concept/java/01_producer_extends_consumer_super.md",
-      "status": "complete",
-      "tags": [
-        "java"
-      ],
-      "date": "2024-03-24",
-      "confidence": "high",
-      "mentioned_terms": [
-        "Stack",
-        "public API",
-        "src",
-        "Number",
-        "Integer",
-        "List<String>",
-        "List<Object>",
-        "Iterable<? extends E> src",
-        "pushAll",
-        "이 아닌",
-        "의 하위 타입의",
-        "Collection<? super E> dst",
-        "extends",
-        "super",
-        "Producer",
-        "popAll",
-        "dst",
-        "Consumer",
-        "List",
-        "max",
-        "List<? extends E> list",
-        "list",
-        "를 확장한다고 정의했는데, 이 때",
-        "인스턴스를 소비하기 때문에",
-        "Comparable",
-        "ScheduledFuture",
-        "Comparable<ScheduledFuture>",
-        "Delayed",
-        "의 경우",
-        "에는",
-        "불공변이기 때문에",
-        "한정적 와일드카드"
-      ],
-      "content_depth": 1,
-      "importance": 0,
-      "depth": 0.85,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
-    "concept/jpa/00_jpa_dirty_checking": {
-      "id": "concept/jpa/00_jpa_dirty_checking",
-      "type": "concept",
-      "title": "JPA Dirty Checking 어떻게 동작할까",
-      "path": "_concept/jpa/00_jpa_dirty_checking.md",
-      "status": "complete",
-      "tags": [
-        "spring-boot",
-        "jpa",
-        "code-analysis"
-      ],
-      "date": "2024-02-18",
-      "confidence": "high",
-      "mentioned_terms": [
-        "Entity",
-        "EntityManager",
-        "PersistenceContext",
-        "SessionImpl",
-        "SpringBoot",
-        "jpa",
-        "PlatformTransactionManager",
-        "JpaTransactionManager",
-        "JpaTransactionObject",
-        "TransactionObject",
-        "EntityManagerHolder",
-        "))에서 동작할 경우 다른",
-        "ServiceA",
-        "ServiceB",
-        "txObject",
-        "StatefulPersistenceContext",
-        "HashMap",
-        "EntryKey",
-        "New",
-        "Managed",
-        "Detached",
-        "Removed",
-        "managed",
-        "flush()",
-        "DefaultFlushEventListener",
-        "에서는",
-        "를 호출하여",
-        "AbstractEntityPersister",
-        "Dirty Checking",
-        "ActionQueue",
-        "DirtyHelper",
-        "findDirty()",
-        "currentState",
-        "previousState",
-        "DirtyCheck",
-        "를 통해",
-        "Session",
-        "dirtyFields",
-        "save()",
-        "saveAll()",
-        "saveAndFlush()",
-        "`ServiceA` 트랜잭션 시작 시",
-        "`ServiceB` 트랜잭션 시작 시"
-      ],
-      "content_depth": 0.72,
-      "importance": 6,
-      "depth": 0.83,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.04
-    },
-    "concept/knowledge-graph/00_what_is_graph_database": {
-      "id": "concept/knowledge-graph/00_what_is_graph_database",
-      "type": "concept",
-      "title": "그래프 데이터베이스는 조인이 아니라 탐색이다",
-      "path": "_concept/knowledge-graph/00_what_is_graph_database.md",
-      "status": "draft",
-      "tags": [
-        "graph-database",
-        "rdf",
-        "data-engineering"
-      ],
-      "date": "2026-05-15",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "follows",
-        "since:2021",
-        "relations:",
-        "references",
-        "make ontology",
-        "neighborhood",
-        "hop이 늘어날 때",
-        "인덱스를 다시 뒤져 관계를 재계산",
-        "값의 일치",
-        "index-free adjacency",
-        "전체 데이터 크기와 무관",
-        "읽기(탐색)",
-        "쓰기",
-        "집계 스캔",
-        "깊게 연결된 데이터를 탐색",
-        "레이블과 속성(key-value)",
-        "(Neo4j·openCypher),",
-        "GQL",
-        "(주어, 술어, 목적어) 삼항(triple)",
-        "IRI",
-        "OWL",
-        "저장·질의 엔진",
-        "Cypher",
-        "경로 패턴",
-        "SPARQL",
-        "다단계 관계 탐색이 질의의 본질",
-        "스키마가 자주 바뀌고 관계 종류가 늘어날",
-        "경로 자체가 답",
-        "대량 집계·스캔",
-        "얕고 고정적",
-        "supernode 문제",
-        "데이터의 모양",
-        "엣지를 포인터처럼 따라가는"
-      ],
-      "content_depth": 0.77,
-      "importance": 3,
-      "depth": 0.52,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.44
-    },
-    "concept/knowledge-graph/01_what_is_knowledge_graph": {
-      "id": "concept/knowledge-graph/01_what_is_knowledge_graph",
-      "type": "concept",
-      "title": "지식 그래프는 그래프 DB에 의미를 얹은 것이다",
-      "path": "_concept/knowledge-graph/01_what_is_knowledge_graph.md",
-      "status": "draft",
-      "tags": [
-        "knowledge-graph",
-        "graphrag",
-        "data-engineering"
-      ],
-      "date": "2026-05-25",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "(:Node)-[:EDGE]->(:Node)",
-        "concept/insight/adr",
-        "references/extends",
-        "A-[:직원]->B",
-        "A-[:경쟁사]->B",
-        "근무",
-        "users",
-        ":Person",
-        "[:ORDERED]",
-        "(엔티티, 관계, 엔티티)",
-        "\"Google\"",
-        "\"Google LLC\"",
-        "\"구글\"",
-        ":Organization",
-        "neighborhood",
-        "relations",
-        "의미 있는 내용물",
-        "저장·질의 엔진",
-        "그래프 DB",
-        "온톨로지",
-        "지식 그래프",
-        "기존 데이터로부터 조립",
-        "정형 데이터",
-        "비정형 데이터",
-        "LLM으로 triple을 추출",
-        "하나의 정규 노드로 병합",
-        "Google Knowledge Graph",
-        "Wikidata",
-        "기업 지식 그래프",
-        "의미 유사도",
-        "GraphRAG",
-        "지식 그래프의 서브그래프",
-        "지식 그래프를 먼저 구축·유지해야 한다",
-        "구축·유지 비용",
-        "엔티티 해소 정확도가 상한을 정한다",
-        "스키마 진화",
-        "규모 vs 표현력 트레이드오프",
-        "파이프라인을 계속 돌보는 비용",
-        "신선하게 유지하는 것"
-      ],
-      "content_depth": 0.65,
-      "importance": 1,
-      "depth": 0.53,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.47
-    },
-    "concept/llm/00_why_llm_is_decoder_only": {
-      "id": "concept/llm/00_why_llm_is_decoder_only",
-      "type": "concept",
-      "title": "LLM은 왜 Encoder+Decoder 구조가 아닐까?",
-      "path": "_concept/llm/00_why_llm_is_decoder_only.md",
-      "status": "complete",
-      "tags": [
-        "llm",
-        "gpt",
-        "bert",
-        "transformer"
-      ],
-      "date": "2025-09-25",
-      "valid_from": "Thu",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "self-attention",
-        "cross-attention",
-        "아키텍처 구조",
-        "Encoder",
-        "Decoder",
-        "학습 설정에 따라 달라지는 경향",
-        "가장 단순하게 스케일링되기 때문",
-        "같은 성능을 더 적은 파라미터로"
-      ],
-      "content_depth": 1,
-      "importance": 0,
-      "depth": 0.75,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
-    "concept/spark/00_what_is_pyspark": {
-      "id": "concept/spark/00_what_is_pyspark",
-      "type": "concept",
-      "title": "PySpark란 무엇인가",
-      "path": "_concept/spark/00_what_is_pyspark.md",
-      "status": "draft",
-      "tags": [
-        "spark",
-        "pyspark",
-        "data-engineering"
-      ],
-      "date": "2026-06-30",
-      "valid_from": "Tue",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "pandas",
-        "chunksize",
-        "groupBy",
-        "join",
-        "Py4J",
-        "select",
-        "filter",
-        "withColumn",
-        "show",
-        "count",
-        "collect",
-        "write",
-        "map",
-        "reduce",
-        "explain()",
-        "distinct",
-        "repartition",
-        "orderBy",
-        "coalesce",
-        "broadcast()",
-        "window",
-        "customers",
-        "count()",
-        "cache()",
-        "persist()",
-        "@udf",
-        "Exchange",
-        "Driver",
-        "Executor",
-        "Cluster Manager",
-        "Transformation",
-        "Action",
-        "Job → Stage → Task",
-        "Job",
-        "Stage",
-        "Task",
-        "DataFrame",
-        "Spark SQL",
-        "RDD — Spark가 내용을 모른다",
-        "DataFrame — Spark가 컬럼을 안다",
-        "Catalyst 옵티마이저",
-        "Predicate Pushdown",
-        "Column Pruning",
-        "Tungsten",
-        "파티션",
-        "있음 — 네트워크로 재분배(셔플)",
-        "셔플(shuffle)",
-        "작으면",
-        "크면",
-        "일반 조인 — 양쪽 모두 셔플",
-        "broadcast 조인 — 셔플 없음",
-        "Pandas UDF",
-        "데이터 쏠림(skew)",
-        "OOM과 spill",
-        "작은 파일 문제",
-        "반복 실행되는 메타데이터 연산"
-      ],
-      "content_depth": 1,
-      "importance": 9,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 2.93
-    },
     "concept/spark/01_structured_streaming": {
       "id": "concept/spark/01_structured_streaming",
       "type": "concept",
@@ -1655,55 +1041,6 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.43
     },
-    "concept/springboot/00_why_rollback_marked_transaction_is_unusable": {
-      "id": "concept/springboot/00_why_rollback_marked_transaction_is_unusable",
-      "type": "concept",
-      "title": "왜 롤백 마크된 트랜잭션은 재사용할 수 없을까",
-      "path": "_concept/springboot/00_why_rollback_marked_transaction_is_unusable.md",
-      "status": "complete",
-      "tags": [
-        "spring-boot",
-        "transaction",
-        "code-analysis"
-      ],
-      "date": "2024-01-25",
-      "confidence": "high",
-      "mentioned_terms": [
-        "@Transactional",
-        "RuntimeException",
-        "PlatformTransactionManager",
-        "commit",
-        "rollback",
-        "propagation",
-        "TestController",
-        "에서 발생시킨",
-        "outerMethod",
-        "hello",
-        "UnexpectedRollbackException",
-        "메서드에서",
-        "TransactionAspectSupport",
-        "invocation",
-        "이고,",
-        "processRollback",
-        "transactionStatus",
-        "setRollbackOnly",
-        "JpaTransactionManager",
-        "entity manager",
-        "transaction",
-        "TranscationImpl",
-        "OuterService",
-        "TransactionStatus",
-        "을 잡아서 롤백 마킹을 했기 때문에 이미",
-        "을 잡아서 롤백 마킹을 했기 때문에",
-        "rollbackMark",
-        "All or Nothing"
-      ],
-      "content_depth": 1,
-      "importance": 3,
-      "depth": 0.9,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.3
-    },
     "concept/springboot/01_how_to_handle_transaction_event_listener_exception": {
       "id": "concept/springboot/01_how_to_handle_transaction_event_listener_exception",
       "type": "concept",
@@ -1763,47 +1100,6 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.15
     },
-    "concept/system-design/00_url_shortener_design": {
-      "id": "concept/system-design/00_url_shortener_design",
-      "type": "concept",
-      "title": "URL 단축기 시스템 디자인",
-      "path": "_concept/system-design/00_url_shortener_design.md",
-      "status": "complete",
-      "tags": [
-        "system-design"
-      ],
-      "date": "2024-01-07",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "POST /api/v1/shorten",
-        "GET /api/v1/{shortenUrl}"
-      ],
-      "content_depth": 0.92,
-      "importance": 0,
-      "depth": 0.72,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
-    "concept/system-design/01_web_crawler_design": {
-      "id": "concept/system-design/01_web_crawler_design",
-      "type": "concept",
-      "title": "웹 크롤러 시스템 디자인",
-      "path": "_concept/system-design/01_web_crawler_design.md",
-      "status": "complete",
-      "tags": [
-        "system-design"
-      ],
-      "date": "2024-01-15",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "Impolite Crawling"
-      ],
-      "content_depth": 0.8,
-      "importance": 0,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
     "concept/system-design/02_notification_system_design": {
       "id": "concept/system-design/02_notification_system_design",
       "type": "concept",
@@ -1828,248 +1124,6 @@
       "depth": 0.69,
       "unanswered_questions": 0,
       "learning_pressure": 0
-    },
-    "concept/system-design/03_sns_feed_system_design": {
-      "id": "concept/system-design/03_sns_feed_system_design",
-      "type": "concept",
-      "title": "SNS 피드 시스템 디자인",
-      "path": "_concept/system-design/03_sns_feed_system_design.md",
-      "status": "complete",
-      "tags": [
-        "system-design"
-      ],
-      "date": "2024-02-15",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "yong",
-        "hyun",
-        "id",
-        "가 새로우 포스팅을 작성하면",
-        "가 피드를 조회할 때는",
-        "의 피드 캐시 조회 +"
-      ],
-      "content_depth": 0.75,
-      "importance": 0,
-      "depth": 0.66,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
-    "insight/essay/00_is_lombok_necessary": {
-      "id": "insight/essay/00_is_lombok_necessary",
-      "type": "insight",
-      "title": "롬복 꼭 사용해야 하는가",
-      "path": "_insight/essay/00_is_lombok_necessary.md",
-      "status": "complete",
-      "tags": [
-        "java",
-        "lombok"
-      ],
-      "date": "2023-12-21",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "Parse and Enter",
-        "Annotation Processing",
-        "Analyse and Generate",
-        "@AllArgsConstructor",
-        "@RequiredArgsConstructor",
-        "age",
-        "num",
-        "@EqualsAndHashCode",
-        "Set",
-        "hashcode",
-        "@Data",
-        "@ToString",
-        "@Getter",
-        "@Setter",
-        "@Value",
-        "@Builder",
-        "ToString()",
-        "EqualsAndHashCode()",
-        "@NonNull"
-      ],
-      "content_depth": 1,
-      "importance": 1,
-      "depth": 0.78,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.22
-    },
-    "insight/essay/01_why_redis_single_threaded": {
-      "id": "insight/essay/01_why_redis_single_threaded",
-      "type": "insight",
-      "title": "왜 레디스를 싱글 스레드로 만들었을까",
-      "path": "_insight/essay/01_why_redis_single_threaded.md",
-      "status": "complete",
-      "tags": [
-        "redis",
-        "os"
-      ],
-      "date": "2023-12-24",
-      "confidence": "high",
-      "mentioned_terms": [
-        "Request",
-        "Task",
-        "Multiplexing",
-        "Redis",
-        "aeMain()",
-        "aeProcessEvents()",
-        "busy waiting",
-        "main()",
-        "ProcessCommand",
-        "Atomic",
-        "O(1)",
-        "KeyDB"
-      ],
-      "content_depth": 0.75,
-      "importance": 3,
-      "depth": 0.81,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.56
-    },
-    "insight/essay/02_is_system_time_really_correct": {
-      "id": "insight/essay/02_is_system_time_really_correct",
-      "type": "insight",
-      "title": "System.currentTimeMillis() 정말 정확할까",
-      "path": "_insight/essay/02_is_system_time_really_correct.md",
-      "status": "complete",
-      "tags": [
-        "java",
-        "os"
-      ],
-      "date": "2023-12-31",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "Java",
-        "javaTimeMills()",
-        "jlong",
-        "adjtime(3)",
-        "AWS Time Sync Service",
-        "클록"
-      ],
-      "content_depth": 0.72,
-      "importance": 1,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.32
-    },
-    "insight/essay/03_which_jwt_algorithm_is_suitable": {
-      "id": "insight/essay/03_which_jwt_algorithm_is_suitable",
-      "type": "insight",
-      "title": "JWT 알고리즘 어떤 것을 사용하면 좋을까",
-      "path": "_insight/essay/03_which_jwt_algorithm_is_suitable.md",
-      "status": "complete",
-      "tags": [
-        "algorithm",
-        "security"
-      ],
-      "date": "2024-01-06",
-      "confidence": "high",
-      "mentioned_terms": [],
-      "content_depth": 0.63,
-      "importance": 1,
-      "depth": 0.75,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.25
-    },
-    "insight/essay/04_how_to_create_text_fixture": {
-      "id": "insight/essay/04_how_to_create_text_fixture",
-      "type": "insight",
-      "title": "테스트 픽스처 어떻게 생성해야 할까",
-      "path": "_insight/essay/04_how_to_create_text_fixture.md",
-      "status": "complete",
-      "tags": [
-        "test",
-        "java"
-      ],
-      "date": "2024-01-29",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "@Before"
-      ],
-      "content_depth": 1,
-      "importance": 1,
-      "depth": 0.78,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.22
-    },
-    "insight/essay/05_estimating_unknown_work": {
-      "id": "insight/essay/05_estimating_unknown_work",
-      "type": "insight",
-      "title": "잘 모르는 일의 일정 산정",
-      "path": "_insight/essay/05_estimating_unknown_work.md",
-      "status": "complete",
-      "tags": [
-        "estimation",
-        "planning",
-        "work",
-        "essay"
-      ],
-      "date": "2025-07-06",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "내 무지의 크기",
-        "계획 오류(planning fallacy)",
-        "수행",
-        "추정과 약속의 구분",
-        "확신 있는 즉답으로 신뢰를 먼저 얻는 방식",
-        "모든 산정에 기계적 버퍼(×2)를 거는 방식",
-        "산정 자체를 거부하는 방식(노 에스티메이트)"
-      ],
-      "content_depth": 0.65,
-      "importance": 4,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.29
-    },
-    "insight/essay/06_how_to_work_well": {
-      "id": "insight/essay/06_how_to_work_well",
-      "type": "insight",
-      "title": "AI시대에서 일을 잘한다는 것",
-      "path": "_insight/essay/06_how_to_work_well.md",
-      "status": "complete",
-      "tags": [
-        "work",
-        "craftsmanship",
-        "ai",
-        "essay"
-      ],
-      "date": "2026-01-04",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "상대가 받은 것의 품질",
-        "결과물에 대한 책임",
-        "사람 사이에서만 성립하는 개념"
-      ],
-      "content_depth": 0.65,
-      "importance": 7,
-      "depth": 0.73,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.91
-    },
-    "insight/essay/07_how_to_prompt_well": {
-      "id": "insight/essay/07_how_to_prompt_well",
-      "type": "insight",
-      "title": "프롬프트 질문을 잘하는 방법",
-      "path": "_insight/essay/07_how_to_prompt_well.md",
-      "status": "complete",
-      "tags": [
-        "prompt",
-        "ai",
-        "llm",
-        "work",
-        "essay"
-      ],
-      "date": "2026-02-04",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "요구를 언어화하는 오래된 능력",
-        "프롬프트 템플릿·치트시트 수집",
-        "시행착오로 체득(원칙 없이 많이 써보기)"
-      ],
-      "content_depth": 0.65,
-      "importance": 3,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.97
     },
     "insight/essay/08_how_to_plan_a_dashboard": {
       "id": "insight/essay/08_how_to_plan_a_dashboard",
@@ -2099,71 +1153,6 @@
       "depth": 0.7,
       "unanswered_questions": 0,
       "learning_pressure": 0.3
-    },
-    "insight/essay/09_how_to_persuade_non_experts": {
-      "id": "insight/essay/09_how_to_persuade_non_experts",
-      "type": "insight",
-      "title": "비전문가를 논리로 설득한다는 것",
-      "path": "_insight/essay/09_how_to_persuade_non_experts.md",
-      "status": "complete",
-      "tags": [
-        "persuasion",
-        "communication",
-        "logic",
-        "work",
-        "essay"
-      ],
-      "date": "2026-05-01",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "비용, 리스크, 일정, 고객 영향",
-        "인지 부담을 줄이는 설계",
-        "결정을 가르는 숫자 하나",
-        "\"이 사람 말을 믿어도 되는가\"",
-        "틀렸을 때 빠르게 인정한 이력",
-        "상대가 스스로 그 결론에 도달한 것처럼",
-        "상대의 세계를 상상하는 능력"
-      ],
-      "content_depth": 0.65,
-      "importance": 1,
-      "depth": 0.68,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.32
-    },
-    "insight/essay/10_moving_forward_when_shaken": {
-      "id": "insight/essay/10_moving_forward_when_shaken",
-      "type": "insight",
-      "title": "막막하고 불안할 때, 무엇부터 하면 되나",
-      "path": "_insight/essay/10_moving_forward_when_shaken.md",
-      "status": "complete",
-      "tags": [
-        "uncertainty",
-        "anxiety",
-        "action",
-        "life",
-        "essay"
-      ],
-      "date": "2026-07-13",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "오늘 내가 뭘 하느냐",
-        "바꿀 수 있는 것",
-        "못 바꾸는 것",
-        "해보니 뭐가 재밌었고 뭐가 지겨웠는지",
-        "확실히 끝낼 수 있는 아주 작은 일",
-        "가본",
-        "안 가본",
-        "오늘",
-        "이번 주",
-        "매일",
-        "주변",
-        "주말"
-      ],
-      "content_depth": 0.48,
-      "importance": 1,
-      "depth": 0.62,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.38
     },
     "tool/cloud/01_gcp_iam_for_new_to_cloud_org": {
       "id": "tool/cloud/01_gcp_iam_for_new_to_cloud_org",
@@ -2240,24 +1229,6 @@
       "depth": 0.7,
       "unanswered_questions": 0,
       "learning_pressure": 0.3
-    },
-    "event/retrospect/06_2026_code_is_cheap": {
-      "id": "event/retrospect/06_2026_code_is_cheap",
-      "type": "event",
-      "title": "코드 작성 비용이 0인 시대에서 나는 어떻게 해야할까",
-      "path": "_event/retrospect/06_2026_code_is_cheap.md",
-      "status": "complete",
-      "tags": [
-        "retrospect"
-      ],
-      "date": "2026-06-21",
-      "confidence": "medium",
-      "mentioned_terms": [],
-      "content_depth": 0.48,
-      "importance": 1,
-      "depth": 0.59,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.41
     }
   },
   "edges": [
@@ -2402,36 +1373,6 @@
       "type": "references"
     },
     {
-      "from": "concept/data-engineering/03_what_is_data_lake",
-      "to": "concept/data-engineering/02_file_and_memory_formats",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/03_what_is_data_lake",
-      "to": "concept/data-engineering/01_lakehouse_table_formats",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/03_what_is_data_lake",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/04_what_is_lakehouse",
-      "to": "concept/data-engineering/03_what_is_data_lake",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/04_what_is_lakehouse",
-      "to": "concept/data-engineering/01_lakehouse_table_formats",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/04_what_is_lakehouse",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
       "from": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
       "to": "concept/data-engineering/01_lakehouse_table_formats",
       "type": "references"
@@ -2445,21 +1386,6 @@
       "from": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
       "to": "concept/data-architect/03_medallion_advanced_patterns",
       "type": "extends"
-    },
-    {
-      "from": "concept/databricks/02_delta_lake_transaction_log",
-      "to": "concept/databricks/01_databricks_intro",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/03_spark_cluster_types",
-      "to": "concept/databricks/01_databricks_intro",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/03_spark_cluster_types",
-      "to": "concept/databricks/02_delta_lake_transaction_log",
-      "type": "references"
     },
     {
       "from": "concept/databricks/04_unity_catalog_governance",
@@ -2507,11 +1433,6 @@
       "type": "references"
     },
     {
-      "from": "concept/dbt/00_what_is_dbt",
-      "to": "concept/data-engineering/00_how_to_use_dataform_well",
-      "type": "references"
-    },
-    {
       "from": "concept/dbt/01_dbt_core_features",
       "to": "concept/dbt/00_what_is_dbt",
       "type": "extends"
@@ -2542,41 +1463,6 @@
       "type": "references"
     },
     {
-      "from": "concept/java/00_what_is_java_virtual_thread",
-      "to": "insight/essay/01_why_redis_single_threaded",
-      "type": "references"
-    },
-    {
-      "from": "concept/knowledge-graph/00_what_is_graph_database",
-      "to": "concept/data-architect/07_ontology_core_concepts",
-      "type": "references"
-    },
-    {
-      "from": "concept/knowledge-graph/01_what_is_knowledge_graph",
-      "to": "concept/knowledge-graph/00_what_is_graph_database",
-      "type": "extends"
-    },
-    {
-      "from": "concept/knowledge-graph/01_what_is_knowledge_graph",
-      "to": "concept/data-architect/04_what_is_ontology",
-      "type": "references"
-    },
-    {
-      "from": "concept/knowledge-graph/01_what_is_knowledge_graph",
-      "to": "concept/data-architect/07_ontology_core_concepts",
-      "type": "references"
-    },
-    {
-      "from": "concept/knowledge-graph/01_what_is_knowledge_graph",
-      "to": "concept/data-architect/08_record_linkage_basics",
-      "type": "references"
-    },
-    {
-      "from": "concept/spark/00_what_is_pyspark",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
       "from": "concept/spark/01_structured_streaming",
       "to": "concept/spark/00_what_is_pyspark",
       "type": "extends"
@@ -2597,49 +1483,9 @@
       "type": "references"
     },
     {
-      "from": "concept/springboot/00_why_rollback_marked_transaction_is_unusable",
-      "to": "concept/jpa/00_jpa_dirty_checking",
-      "type": "references"
-    },
-    {
       "from": "concept/springboot/01_how_to_handle_transaction_event_listener_exception",
       "to": "concept/springboot/00_why_rollback_marked_transaction_is_unusable",
       "type": "extends"
-    },
-    {
-      "from": "insight/essay/00_is_lombok_necessary",
-      "to": "concept/jpa/00_jpa_dirty_checking",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/01_why_redis_single_threaded",
-      "to": "concept/java/00_what_is_java_virtual_thread",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/02_is_system_time_really_correct",
-      "to": "concept/java/00_what_is_java_virtual_thread",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/03_which_jwt_algorithm_is_suitable",
-      "to": "concept/cloud/01_how_to_operate_iam_well",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/04_how_to_create_text_fixture",
-      "to": "concept/jpa/00_jpa_dirty_checking",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/06_how_to_work_well",
-      "to": "insight/essay/05_estimating_unknown_work",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/07_how_to_prompt_well",
-      "to": "insight/essay/06_how_to_work_well",
-      "type": "references"
     },
     {
       "from": "insight/essay/08_how_to_plan_a_dashboard",
@@ -2654,26 +1500,6 @@
     {
       "from": "insight/essay/08_how_to_plan_a_dashboard",
       "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/09_how_to_persuade_non_experts",
-      "to": "insight/essay/06_how_to_work_well",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/09_how_to_persuade_non_experts",
-      "to": "insight/essay/07_how_to_prompt_well",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/10_moving_forward_when_shaken",
-      "to": "insight/essay/06_how_to_work_well",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/10_moving_forward_when_shaken",
-      "to": "insight/essay/05_estimating_unknown_work",
       "type": "references"
     },
     {
@@ -2695,70 +1521,26 @@
       "from": "tool/cloud/03_how_to_use_terraform",
       "to": "concept/cloud/01_how_to_operate_iam_well",
       "type": "references"
-    },
-    {
-      "from": "event/retrospect/06_2026_code_is_cheap",
-      "to": "concept/data-architect/04_what_is_ontology",
-      "type": "learned_from"
     }
   ],
   "content_mentioned_concepts": [
     {
       "term": "append",
-      "count": 5,
+      "count": 4,
       "mentioned_by": [
         "concept/data-architect/02_how_to_architect_medallion_well",
         "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/databricks/03_spark_cluster_types",
         "concept/dbt/02_dbt_advanced",
         "concept/spark/01_structured_streaming"
       ]
     },
     {
       "term": "incremental",
-      "count": 5,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "test",
       "count": 4,
       "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
+        "concept/data-engineering/00_how_to_use_dataform_well",
         "concept/dbt/01_dbt_core_features",
         "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "ref()",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/01_dbt_core_features"
-      ]
-    },
-    {
-      "term": "table",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "view",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/00_what_is_dbt",
         "concept/dbt/03_dbt_in_practice"
       ]
     },
@@ -2772,15 +1554,6 @@
       ]
     },
     {
-      "term": "ref",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
       "term": "--full-refresh",
       "count": 3,
       "mentioned_by": [
@@ -2790,84 +1563,12 @@
       ]
     },
     {
-      "term": "update",
+      "term": "test",
       "count": 3,
       "mentioned_by": [
-        "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/databricks/03_spark_cluster_types",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "dev",
-      "count": 3,
-      "mentioned_by": [
-        "concept/databricks/01_databricks_intro",
-        "concept/databricks/04_unity_catalog_governance",
-        "tool/cloud/03_how_to_use_terraform"
-      ]
-    },
-    {
-      "term": "prod",
-      "count": 3,
-      "mentioned_by": [
-        "concept/databricks/01_databricks_intro",
-        "concept/databricks/04_unity_catalog_governance",
-        "tool/cloud/01_gcp_iam_for_new_to_cloud_org"
-      ]
-    },
-    {
-      "term": "dbt run",
-      "count": 3,
-      "mentioned_by": [
-        "concept/databricks/05_workflows_orchestration_monitoring",
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "source",
-      "count": 3,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
         "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "dbt build",
-      "count": 3,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/01_dbt_core_features",
+        "concept/dbt/02_dbt_advanced",
         "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "run",
-      "count": 3,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "count",
-      "count": 3,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/01_structured_streaming",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "explain()",
-      "count": 3,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/01_structured_streaming",
-        "concept/spark/02_spark_performance_tuning"
       ]
     },
     {
@@ -2895,6 +1596,38 @@
       ]
     },
     {
+      "term": "ref()",
+      "count": 2,
+      "mentioned_by": [
+        "concept/data-engineering/00_how_to_use_dataform_well",
+        "concept/dbt/01_dbt_core_features"
+      ]
+    },
+    {
+      "term": "table",
+      "count": 2,
+      "mentioned_by": [
+        "concept/data-engineering/00_how_to_use_dataform_well",
+        "concept/dbt/03_dbt_in_practice"
+      ]
+    },
+    {
+      "term": "view",
+      "count": 2,
+      "mentioned_by": [
+        "concept/data-engineering/00_how_to_use_dataform_well",
+        "concept/dbt/03_dbt_in_practice"
+      ]
+    },
+    {
+      "term": "ref",
+      "count": 2,
+      "mentioned_by": [
+        "concept/data-engineering/00_how_to_use_dataform_well",
+        "concept/dbt/02_dbt_advanced"
+      ]
+    },
+    {
       "term": "intermediate",
       "count": 2,
       "mentioned_by": [
@@ -2911,11 +1644,11 @@
       ]
     },
     {
-      "term": "write",
+      "term": "update",
       "count": 2,
       "mentioned_by": [
         "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/spark/00_what_is_pyspark"
+        "concept/spark/01_structured_streaming"
       ]
     },
     {
@@ -2927,19 +1660,19 @@
       ]
     },
     {
-      "term": "checkpointLocation",
+      "term": "dev",
       "count": 2,
       "mentioned_by": [
-        "concept/databricks/03_spark_cluster_types",
-        "concept/spark/01_structured_streaming"
+        "concept/databricks/04_unity_catalog_governance",
+        "tool/cloud/03_how_to_use_terraform"
       ]
     },
     {
-      "term": "complete",
+      "term": "prod",
       "count": 2,
       "mentioned_by": [
-        "concept/databricks/03_spark_cluster_types",
-        "concept/spark/01_structured_streaming"
+        "concept/databricks/04_unity_catalog_governance",
+        "tool/cloud/01_gcp_iam_for_new_to_cloud_org"
       ]
     },
     {
@@ -2951,51 +1684,19 @@
       ]
     },
     {
-      "term": "models/",
+      "term": "dbt run",
       "count": 2,
       "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
+        "concept/databricks/05_workflows_orchestration_monitoring",
         "concept/dbt/03_dbt_in_practice"
       ]
     },
     {
-      "term": "ephemeral",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "target",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "dbt test",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "build",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/00_what_is_dbt",
-        "concept/dbt/01_dbt_core_features"
-      ]
-    },
-    {
-      "term": "filter",
+      "term": "source",
       "count": 2,
       "mentioned_by": [
         "concept/dbt/01_dbt_core_features",
-        "concept/spark/00_what_is_pyspark"
+        "concept/dbt/02_dbt_advanced"
       ]
     },
     {
@@ -3004,6 +1705,22 @@
       "mentioned_by": [
         "concept/dbt/01_dbt_core_features",
         "concept/dbt/02_dbt_advanced"
+      ]
+    },
+    {
+      "term": "dbt build",
+      "count": 2,
+      "mentioned_by": [
+        "concept/dbt/01_dbt_core_features",
+        "concept/dbt/03_dbt_in_practice"
+      ]
+    },
+    {
+      "term": "run",
+      "count": 2,
+      "mentioned_by": [
+        "concept/dbt/01_dbt_core_features",
+        "concept/dbt/03_dbt_in_practice"
       ]
     },
     {
@@ -3055,119 +1772,23 @@
       ]
     },
     {
-      "term": "max",
-      "count": 2,
-      "mentioned_by": [
-        "concept/java/01_producer_extends_consumer_super",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "PlatformTransactionManager",
-      "count": 2,
-      "mentioned_by": [
-        "concept/jpa/00_jpa_dirty_checking",
-        "concept/springboot/00_why_rollback_marked_transaction_is_unusable"
-      ]
-    },
-    {
-      "term": "JpaTransactionManager",
-      "count": 2,
-      "mentioned_by": [
-        "concept/jpa/00_jpa_dirty_checking",
-        "concept/springboot/00_why_rollback_marked_transaction_is_unusable"
-      ]
-    },
-    {
-      "term": "neighborhood",
-      "count": 2,
-      "mentioned_by": [
-        "concept/knowledge-graph/00_what_is_graph_database",
-        "concept/knowledge-graph/01_what_is_knowledge_graph"
-      ]
-    },
-    {
-      "term": "저장·질의 엔진",
-      "count": 2,
-      "mentioned_by": [
-        "concept/knowledge-graph/00_what_is_graph_database",
-        "concept/knowledge-graph/01_what_is_knowledge_graph"
-      ]
-    },
-    {
-      "term": "distinct",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "repartition",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "orderBy",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "coalesce",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "cache()",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "persist()",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "Exchange",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "Task",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "insight/essay/01_why_redis_single_threaded"
-      ]
-    },
-    {
-      "term": "작은 파일 문제",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/00_what_is_pyspark",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
       "term": "sum",
+      "count": 2,
+      "mentioned_by": [
+        "concept/spark/01_structured_streaming",
+        "concept/spark/02_spark_performance_tuning"
+      ]
+    },
+    {
+      "term": "count",
+      "count": 2,
+      "mentioned_by": [
+        "concept/spark/01_structured_streaming",
+        "concept/spark/02_spark_performance_tuning"
+      ]
+    },
+    {
+      "term": "explain()",
       "count": 2,
       "mentioned_by": [
         "concept/spark/01_structured_streaming",

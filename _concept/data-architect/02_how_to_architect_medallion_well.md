@@ -19,7 +19,7 @@ confidence     : medium
 * TOC
 {:toc}
 
-> [[/data-architect/00_what_is_medaliion_architecture]]에서 레이어가 무엇인지, [[/data-architect/01_how_to_architect_medallion_well]]에서 소스 변경을 흡수하지 못한 사고를 봤다. 레이어가 무엇인지는 안다. 문제는 매번 *어느 레이어에 둘지* 판단해야 한다는 것이다.
+> 레이어가 무엇인지는 안다. 문제는 매번 *어느 레이어에 둘지* 판단해야 한다는 것이다.
 
 이 글은 그 판단을 위한 룰북이다. 정의는 다시 설명하지 않는다. 대신 세 가지 질문에 답한다.
 
@@ -327,7 +327,5 @@ Great Expectations, dbt test, BigQuery <code>ASSERT</code> 등은 검증을 표�
 
 ## 참고
 
-- [[/data-architect/00_what_is_medaliion_architecture]] — Bronze·Silver·Gold 각 계층의 정의와 핵심 원칙
-- [[/data-architect/01_how_to_architect_medallion_well]] — 소스 변경을 흡수하지 못한 실제 사고와 Silver의 역할
 - Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — Conformed Dimension과 차원 모델링
 - Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의

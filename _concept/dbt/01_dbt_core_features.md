@@ -21,9 +21,9 @@ relations:
 
 ## 이 문서의 자리
 
-초급 문서 [[/dbt/00_what_is_dbt]]에서 dbt의 실행 모델, `ref()`, materialization(view/table), 컴파일 개념을 다뤘다. 이 문서는 그 위에서 **운영 가능한 dbt 프로젝트**를 만드는 여섯 축을 다룬다: 소스 선언, 테스트, 스냅샷, 시드, 증분 모델의 기초, 그리고 이 모든 것을 떠받치는 Jinja.
+이 문서는 dbt의 실행 모델, `ref()`, materialization(view/table), 컴파일 개념을 전제로, **운영 가능한 dbt 프로젝트**를 만드는 여섯 축을 다룬다: 소스 선언, 테스트, 스냅샷, 시드, 증분 모델의 기초, 그리고 이 모든 것을 떠받치는 Jinja.
 
-증분 전략의 구체적 비교(append/merge/delete+insert/insert_overwrite), 매크로 심화, 모델 컨트랙트는 [[/dbt/02_dbt_advanced]] 소관이다. 여기서는 "무엇이고 왜 쓰는가"까지만 간다.
+증분 전략의 구체적 비교(append/merge/delete+insert/insert_overwrite), 매크로 심화, 모델 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/) 소관이다. 여기서는 "무엇이고 왜 쓰는가"까지만 간다.
 
 기준 버전은 dbt Core 1.x다. 어댑터(dbt-bigquery, dbt-snowflake 등)에 따라 세부 동작이 갈리는 지점은 그때그때 명시한다.
 
@@ -318,11 +318,11 @@ from {{ source('raw', 'events') }}
 
 > **함정 두 가지.** (1) `where created_at > max(...)` 경계는 등호와 지연 도착에 취약하다. 경계 시각에 걸친 행을 놓치거나 중복시키기 쉬워 보통 약간의 lookback window(예: 최근 3일 재처리)를 둔다. (2) `unique_key`를 안 주면 dbt는 갱신 없이 append만 한다 — 같은 레코드가 재적재되면 중복이 쌓인다.
 
-이 갱신을 **실제로 어떻게** 수행하는가 — append로 그냥 붙이는지, merge로 upsert하는지, delete+insert로 파티션을 갈아끼우는지, BigQuery의 insert_overwrite로 파티션 단위 교체를 하는지 — 이 `incremental_strategy` 선택과 어댑터별 비교는 [[/dbt/02_dbt_advanced]]에서 다룬다. 여기서는 "증분이 무엇이고 왜 쓰는가"까지다.
+이 갱신을 **실제로 어떻게** 수행하는가 — append로 그냥 붙이는지, merge로 upsert하는지, delete+insert로 파티션을 갈아끼우는지, BigQuery의 insert_overwrite로 파티션 단위 교체를 하는지 — 이 `incremental_strategy` 선택과 어댑터별 비교는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 여기서는 "증분이 무엇이고 왜 쓰는가"까지다.
 
 ## Jinja 기초 — dbt SQL이 프로그래밍 가능한 이유
 
-지금까지 나온 `{{ source() }}`, `{% if %}`, `{{ this }}`는 모두 Jinja다. dbt는 모델 SQL을 웨어하우스에 보내기 전에 Jinja로 렌더링(컴파일)한다. 컴파일 자체의 개념은 초급 문서 [[/dbt/00_what_is_dbt]]에서 다뤘으니, 여기서는 문법 요소만 정리한다.
+지금까지 나온 `{{ source() }}`, `{% if %}`, `{{ this }}`는 모두 Jinja다. dbt는 모델 SQL을 웨어하우스에 보내기 전에 Jinja로 렌더링(컴파일)한다. 여기서는 문법 요소만 정리한다.
 
 ### 두 가지 구분자
 
@@ -406,5 +406,5 @@ from {{ ref('stg_orders') }}
 
 매크로는 "SQL 조각을 반환하는 Jinja 함수"다. 반복되는 표현식, 조건 로직, DDL 패턴을 한 곳으로 모은다. 사실 `is_incremental()`, `ref()`도 dbt와 어댑터가 제공하는 매크로다.
 
-매크로의 심화 — 인자로 관계(relation) 받기, `dbt_utils` 같은 패키지 매크로 활용, `run_query`로 컴파일 시점에 웨어하우스를 조회하는 introspection, `{% materialization %}` 커스텀 — 은 [[/dbt/02_dbt_advanced]]에서 다룬다. 중급에서는 "반복되는 SQL은 매크로로 뺀다"는 정의까지 잡으면 충분하다.
+매크로의 심화 — 인자로 관계(relation) 받기, `dbt_utils` 같은 패키지 매크로 활용, `run_query`로 컴파일 시점에 웨어하우스를 조회하는 introspection, `{% materialization %}` 커스텀 — 은 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 중급에서는 "반복되는 SQL은 매크로로 뺀다"는 정의까지 잡으면 충분하다.
 {% endraw %}

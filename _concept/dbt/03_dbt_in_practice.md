@@ -9,6 +9,7 @@ comment     : true
 latex       : true
 status      : draft
 public      : true
+featured    : 3
 parent      : [[/dbt]]
 confidence  : high
 relations:
@@ -28,7 +29,7 @@ relations:
 - **환경 오염** — 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
 - **검증 부재** — PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
 
-이 글은 dbt Core 1.x를 실무에 얹을 때의 다섯 축 — **프로젝트 구조 / 환경 분리 / CI/CD / 오케스트레이션 / 문서화** — 을 실제 트리와 설정으로 다룬다. state/defer의 내부 메커니즘과 컨트랙트는 [[/dbt/02_dbt_advanced]]에서, 테스트·소스 정의 기본기는 [[/dbt/01_dbt_core_features]]에서, 운영 함정과 비용 튜닝은 [[/dbt/04_dbt_operational_knowhow]]에서 다룬다. 여기서는 "어떻게 배치하고 배포하는가"에 집중한다.
+이 글은 dbt Core 1.x를 실무에 얹을 때의 다섯 축 — **프로젝트 구조 / 환경 분리 / CI/CD / 오케스트레이션 / 문서화** — 을 실제 트리와 설정으로 다룬다. state/defer의 내부 메커니즘과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서, 테스트·소스 정의 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다. 여기서는 "어떻게 배치하고 배포하는가"에 집중한다.
 
 ## 레이어드 프로젝트 구조: staging / intermediate / marts
 
@@ -214,7 +215,7 @@ CI target은 PR별로 격리된 스키마에 쓰도록 잡는다. `+schema`를 P
             --target ci
 ```
 
-`state:modified+`는 "바뀐 모델과 그 하류 전부", `--defer --state`는 "안 바뀐 상위 모델은 프로덕션 산출물을 참조"하도록 한다. `state:modified`·`defer`의 동작 원리와 manifest 비교 메커니즘은 [[/dbt/02_dbt_advanced]]에서 상세히 다뤘다. 여기서 짚을 파이프라인 관점의 실무 포인트는 하나다 — **Slim CI는 프로덕션의 `manifest.json`(기준 상태)을 CI 러너가 가져올 수 있어야 성립한다.** 보통 prod 배포 잡이 아티팩트를 GCS에 업로드하고, CI 잡이 그걸 내려받아 `--state` 경로에 둔다.
+`state:modified+`는 "바뀐 모델과 그 하류 전부", `--defer --state`는 "안 바뀐 상위 모델은 프로덕션 산출물을 참조"하도록 한다. `state:modified`·`defer`의 동작 원리와 manifest 비교 메커니즘은 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 상세히 다뤘다. 여기서 짚을 파이프라인 관점의 실무 포인트는 하나다 — **Slim CI는 프로덕션의 `manifest.json`(기준 상태)을 CI 러너가 가져올 수 있어야 성립한다.** 보통 prod 배포 잡이 아티팩트를 GCS에 업로드하고, CI 잡이 그걸 내려받아 `--state` 경로에 둔다.
 
 | 방식 | 빌드 범위 | 속도/비용 | 전제 |
 |------|-----------|-----------|------|
@@ -302,7 +303,7 @@ with DAG(
 | dbt 태스크 1개 (`dbt build`) | Airflow DAG이 단순. DAG 순서는 dbt가 관리 | 실패 시 어느 모델에서 죽었는지 재실행 입도가 거칠다 | 모델 수가 적고 전체가 한 신선도 |
 | 태그/셀렉터로 태스크 분할 | 실패 지점만 재실행. 도메인별 스케줄 | Airflow DAG과 dbt DAG의 이중 관리. 경계를 수동으로 맞춰야 함 | 도메인별 신선도가 다르고 재시도 입도가 중요할 때 |
 
-Airflow 관점의 대원칙은 **멱등성**이다. 태스크는 언제 재실행돼도 같은 결과를 내야 한다. `dbt build`는 `table` 물화라면 멱등적이지만, `incremental` 모델은 재실행 시 중복 적재 위험이 있으므로 `unique_key`와 병합 전략을 반드시 검증한다(증분 모델의 함정은 [[/dbt/04_dbt_operational_knowhow]]).
+Airflow 관점의 대원칙은 **멱등성**이다. 태스크는 언제 재실행돼도 같은 결과를 내야 한다. `dbt build`는 `table` 물화라면 멱등적이지만, `incremental` 모델은 재실행 시 중복 적재 위험이 있으므로 `unique_key`와 병합 전략을 반드시 검증한다.
 
 > dbt DAG을 태스크 단위로 자동 펼치고 싶다면 `astronomer-cosmos` 같은 도구가 dbt manifest를 파싱해 모델별 Airflow 태스크를 생성해준다. 단, DAG 파싱 비용과 의존성이 늘어난다 — 태그 분할로 충분한지 먼저 따진다.
 
@@ -402,7 +403,7 @@ for r in results["results"]:
         print(f"SLOW    {r['unique_id']}  {r['execution_time']:.1f}s")
 ```
 
-이 패턴을 확장하면 실행 결과를 웨어하우스 테이블에 적재해 "매일 빌드 시간 추이", "가장 느린 모델 Top 10", "테스트 실패율" 같은 메타 대시보드를 만들 수 있다. `dbt_artifacts` 같은 패키지가 이 적재를 표준화해준다. 다만 어떤 메트릭을 추적하고 어떻게 비용으로 이어지는지 — 관측을 운영으로 전환하는 단계는 [[/dbt/04_dbt_operational_knowhow]]의 영역이다. 여기서는 "아티팩트가 데이터라는 사실"까지만 잡아둔다.
+이 패턴을 확장하면 실행 결과를 웨어하우스 테이블에 적재해 "매일 빌드 시간 추이", "가장 느린 모델 Top 10", "테스트 실패율" 같은 메타 대시보드를 만들 수 있다. `dbt_artifacts` 같은 패키지가 이 적재를 표준화해준다. 다만 어떤 메트릭을 추적하고 어떻게 비용으로 이어지는지 관측을 운영으로 전환하는 단계에서 다룰 문제다. 여기서는 "아티팩트가 데이터라는 사실"까지만 잡아둔다.
 
 ## 정리: 얹는 순서
 
@@ -414,5 +415,5 @@ for r in results["results"]:
 4. **오케스트레이션.** `dbt build` 한 방으로 시작, 신선도가 갈리면 태그·셀렉터로 분할.
 5. **문서화·관측.** description·`persist_docs`·exposures로 카탈로그를 만들고, 아티팩트를 데이터로 다룬다.
 
-각 단계의 심화 — state/defer 내부와 컨트랙트는 [[/dbt/02_dbt_advanced]], 테스트·소스 기본기는 [[/dbt/01_dbt_core_features]], 운영 함정과 비용은 [[/dbt/04_dbt_operational_knowhow]]로 이어진다.
+각 단계의 심화 — state/defer 내부와 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/), 테스트·소스 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)로 이어진다.
 {% endraw %}

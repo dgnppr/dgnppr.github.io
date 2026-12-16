@@ -26,7 +26,7 @@ GA4는 UA(Universal Analytics)와 지표 정의부터 다르고, UI 보고서와
 
 BigQuery로 넘어오면 오해의 층이 하나 더 쌓인다. GA4 export는 이벤트 하나가 row 하나인 이벤트 스트림이고, 세션·유저·매출 지표는 전부 이 스트림에서 **파생**된다. `event_params`·`items`·`user_properties`가 전부 배열(REPEATED RECORD)이라, UNNEST를 잘못 걸면 지표가 조용히 부풀거나 준다. 저장된 값을 읽는 게 아니라 매번 재구성하는 것이므로, 재구성 규칙을 틀리면 결과가 그럴듯하게 틀린다.
 
-이 문서는 GA4로 분석 결론을 내기 전에 통과해야 하는 체크리스트다. 데이터 모델의 상세는 [[06_ga4_data_model]] 참고.
+이 문서는 GA4로 분석 결론을 내기 전에 통과해야 하는 체크리스트다.
 
 ## Decision
 

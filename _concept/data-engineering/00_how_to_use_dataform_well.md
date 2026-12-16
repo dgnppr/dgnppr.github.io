@@ -9,6 +9,7 @@ comment : true
 latex   : true
 status  : draft
 public  : true
+featured    : 2
 parent  : [[/data-engineering]]
 relations:
   - { type: references, target: /concept/data-architect/00_what_is_medaliion_architecture }
@@ -857,9 +858,3 @@ FROM ${ref("mart", "orders")}
 - [ ] 태그가 올바르게 붙었는가? (빈도 + 레이어 + 도메인)
 - [ ] 환경 분기 로직이 올바른가? (`vars.env`)
 - [ ] dev 환경에서 샘플링이 적용되어 있는가?
-
----
-
-## 관련 문서
-
-- [[/data-engineering]] — 데이터 엔지니어링 개요

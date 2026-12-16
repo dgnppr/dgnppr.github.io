@@ -118,7 +118,6 @@
   "data-governance/05_data_classification_and_access_control": "4d6752f016c0d81fc5ae89592f55816e",
   "data-governance/06_ownership_and_operating_model": "1f9d1900cfa06d625614a2ced3f538f7",
   "machine-learning/02_trees_and_ensembles": "13ef614bbf123a930ab1ff6819d854a9",
-  "security/2026-06-24-002-gcp-key-management-status": "6cd14ca3d40c0e234d2810c760d4eee3",
   "data-engineering/04_what_is_lakehouse": "b219dcd6df3a97f9656594cfeff29328",
   "databricks/01_databricks_intro": "ec4bbce76a8b59f072e99799b9b4b731",
   "databricks/02_delta_lake_transaction_log": "5817a69142bf4912a0a18cbf99be5aa1",

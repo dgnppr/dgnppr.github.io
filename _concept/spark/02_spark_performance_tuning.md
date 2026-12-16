@@ -9,6 +9,7 @@ comment     : true
 latex       : true
 status      : draft
 public      : true
+featured    : 4
 parent      : [[/spark]]
 confidence  : medium
 relations:
@@ -21,7 +22,7 @@ relations:
 
 ## 문제 정의 — "느리다"에서 무엇을 봐야 하는가
 
-[[/spark/00_what_is_pyspark]] §9는 느린 잡의 대응을 "`explain()`에서 `Exchange` 개수를 확인하라"로 요약했다. 그것은 시작점이지, 진단 절차 전체가 아니다. 실무에서 마주치는 상황은 이렇다.
+느린 잡의 대응은 흔히 "`explain()`에서 `Exchange` 개수를 확인하라"로 요약된다. 그것은 시작점이지, 진단 절차 전체가 아니다. 실무에서 마주치는 상황은 이렇다.
 
 - 어제까지 12분에 끝나던 잡이 오늘 갑자기 1시간 넘게 돈다.
 - 태스크 199개는 3초 만에 끝났는데 1개가 40분째 실행 중이다.
@@ -273,8 +274,7 @@ Spark 튜닝은 설정값을 바꾸는 기술이 아니라, **증상에서 원�
 
 ## 참고
 
-- [[/spark/00_what_is_pyspark]] — 이 글의 전제. Driver/Executor·파티션·셔플·Catalyst·AQE의 기본 개념 위에서 튜닝이 이뤄진다.
-- [[/spark/01_structured_streaming]] — 스트리밍의 튜닝은 상태(state) 크기 관리가 중심이며, 이 글의 파티션·메모리 원리를 공유한다.
+- [Structured Streaming으로 스트림 처리하기](/concept/spark/01_structured_streaming/) — 스트리밍의 튜닝은 상태(state) 크기 관리가 중심이며, 이 글의 파티션·메모리 원리를 공유한다.
 - Apache Spark, [*Performance Tuning*](https://spark.apache.org/docs/latest/sql-performance-tuning.html) — 셔플 파티션·broadcast·AQE·skew join 공식 설정
 - Apache Spark, [*Web UI*](https://spark.apache.org/docs/latest/web-ui.html) — Job/Stage/Task 지표, spill·shuffle·GC 읽는 법
 - Apache Spark, [*Tuning Spark*](https://spark.apache.org/docs/latest/tuning.html) — 메모리 관리·직렬화·데이터 지역성

@@ -7,6 +7,7 @@ tag     : data-architect data-architecture design-pattern medallion
 toc     : true
 comment : true
 public  : true
+featured    : 1
 parent  : [[/data-architect]]
 latex   : true
 status  : complete
@@ -19,7 +20,7 @@ confidence     : medium
 * TOC
 {:toc}
 
-> [[/data-architect/02_how_to_architect_medallion_well]]은 *어느 레이어에 둘지* 판단하는 룰북이었고, 그 끝에서 패턴과 안티패턴을 표 두 장으로 요약하고 멈췄다. 이 글은 그 표의 각 행을 실행 가능한 SQL로 펼친다.
+> [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)은 *어느 레이어에 둘지* 판단하는 룰북이었고, 그 끝에서 패턴과 안티패턴을 표 두 장으로 요약하고 멈췄다. 이 글은 그 표의 각 행을 실행 가능한 SQL로 펼친다.
 
 룰을 안다고 구현이 따라오지는 않는다. "변하는 차원은 Silver"라는 룰을 알아도, 막상 `valid_from`/`valid_to` 행을 어떤 `MERGE`로 마감하는지 모르면 매번 처음부터 발명한다. 패턴에 이름이 붙어 있으면 다시 발명하지 않는다.
 
@@ -453,8 +454,6 @@ Fan-out은 *양*의 문제, Cannibalism은 *질*의 문제다. 둘 다 metric la
 
 ## 참고
 
-- [[/data-architect/00_what_is_medaliion_architecture]] — Bronze·Silver·Gold 각 계층의 정의와 핵심 원칙
-- [[/data-architect/01_how_to_architect_medallion_well]] — 소스 변경을 흡수하지 못한 실제 사고와 Silver의 역할
-- [[/data-architect/02_how_to_architect_medallion_well]] — 레이어 경계 판단 룰북과 DQ 전략
+- [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/) — 레이어 경계 판단 룰북과 DQ 전략
 - Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — SCD Type 2와 Conformed Dimension
 - Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의와 WAP 패턴

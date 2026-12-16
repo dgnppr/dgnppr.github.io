@@ -7,7 +7,7 @@ updated : 2024-01-15 00:00:00 +0900
 tag     : system-design
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/system-design]]
 latex   : true
 status  : complete

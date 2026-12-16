@@ -6,7 +6,7 @@ updated : 2026-01-04 00:00:00 +0900
 tag     : work craftsmanship ai essay
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/essay]]
 latex   : true
 status  : complete

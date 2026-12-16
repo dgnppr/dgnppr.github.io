@@ -568,4 +568,3 @@ infra/
 
 - [Terraform 공식 문서](https://developer.hashicorp.com/terraform/docs)
 - [Google Provider 레퍼런스](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
-- [[/cloud]]

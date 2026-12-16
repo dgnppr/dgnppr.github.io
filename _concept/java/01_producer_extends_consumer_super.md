@@ -7,7 +7,7 @@ updated : 2024-03-24 00:00:00 +0900
 tag     : java
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/java]]
 latex   : true
 status  : complete

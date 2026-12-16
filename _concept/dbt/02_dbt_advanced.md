@@ -22,7 +22,7 @@ relations:
 
 ## 이 문서의 위치
 
-dbt의 기본기 — `ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초 — 는 초급 [[/dbt/00_what_is_dbt]]와 중급 [[/dbt/01_dbt_core_features]]에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 실제로 문제를 일으키는 지점**만 파고든다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [[/dbt/03_dbt_in_practice]]로 넘긴다.
+dbt의 기본기 — `ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초 — 는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 실제로 문제를 일으키는 지점**만 파고든다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
 
 기준은 dbt Core 1.x다. 증분 전략과 제약(constraint)은 어댑터마다 지원 범위가 다르므로, 각 절에서 어댑터를 명시한다.
 
@@ -367,7 +367,7 @@ dbt build \
 
 이렇게 하면 바뀐 모델과 그 하위만 개발 스키마에 새로 만들고, 바뀌지 않은 upstream은 운영 테이블을 그대로 읽는다. 개발 스키마에 전체 그래프를 복제할 필요가 없어진다.
 
-이 두 기능(`state:modified` + `defer`)의 조합이 흔히 말하는 **slim CI**의 토대다: PR에서 바뀐 모델과 그 영향권만 빌드·테스트하면 되므로, CI 시간이 프로젝트 크기가 아니라 변경 크기에 비례하게 된다. 다만 이것이 성립하려면 "신뢰할 수 있는 이전 manifest를 어떻게 저장·주입하느냐"라는 운영 문제가 남는다. 아티팩트 보관, 브랜치 전략, CI 러너 구성 같은 실전 배선은 이 문서의 경계를 넘으므로 [[/dbt/03_dbt_in_practice]]에서 다룬다.
+이 두 기능(`state:modified` + `defer`)의 조합이 흔히 말하는 **slim CI**의 토대다: PR에서 바뀐 모델과 그 영향권만 빌드·테스트하면 되므로, CI 시간이 프로젝트 크기가 아니라 변경 크기에 비례하게 된다. 다만 이것이 성립하려면 "신뢰할 수 있는 이전 manifest를 어떻게 저장·주입하느냐"라는 운영 문제가 남는다. 아티팩트 보관, 브랜치 전략, CI 러너 구성 같은 실전 배선은 이 문서의 경계를 넘으므로 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)에서 다룬다.
 
 ## 경계: 커스텀 materialization
 

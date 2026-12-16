@@ -21,7 +21,7 @@ relations:
 
 ## 문제 정의 — 배치의 지연은 실행 주기와 같다
 
-[[/spark/00_what_is_pyspark]] §7의 매출 마트 잡은 하루 한 번 도는 배치다. 이 구조에서 데이터의 최대 지연(freshness lag)은 배치 주기와 같다. 하루 한 번 실행하면 최신 주문이 마트에 반영되기까지 최대 24시간이 걸린다.
+매출 마트를 만드는 잡이 하루 한 번 도는 배치라고 하자. 이 구조에서 데이터의 최대 지연(freshness lag)은 배치 주기와 같다. 하루 한 번 실행하면 최신 주문이 마트에 반영되기까지 최대 24시간이 걸린다.
 
 집계 주기를 5분으로 줄여 실시간 대시보드를 채우려는 요구를 배치 반복으로 구현하면 다음과 같다.
 
@@ -236,7 +236,7 @@ graph LR
 
 ## 6. 실전 예제 — Kafka 주문 스트림의 5분 윈도우 매출
 
-앞 절들을 하나로 합친다. [[/kafka/03_kafka_producer_summary]]의 프로듀서가 `orders` 토픽에 발행한 주문 이벤트를, Spark가 컨슈머로 받아 등급·5분 윈도우별 매출을 실시간 집계한다.
+앞 절들을 하나로 합친다. Kafka 프로듀서가 `orders` 토픽에 발행한 주문 이벤트를, Spark가 컨슈머로 받아 등급·5분 윈도우별 매출을 실시간 집계한다.
 
 Kafka 메시지 `value`가 아래 JSON이라고 하자.
 
@@ -400,8 +400,5 @@ Structured Streaming은 "스트림 = 무한 테이블"이라는 한 가지 추�
 
 ## 참고
 
-- [[/spark/00_what_is_pyspark]] — 이 글의 배치 편. Driver/Executor·지연 실행·셔플·DataFrame API가 스트리밍에도 그대로 적용된다.
-- [[/kafka/03_kafka_producer_summary]] — §6의 Kafka 소스에 이벤트를 발행하는 프로듀서 쪽.
-- [[/data-architect/00_what_is_medaliion_architecture]] — 스트리밍 집계 결과도 골드 레이어를 실시간으로 채우는 한 경로다.
 - Apache Spark, [*Structured Streaming Programming Guide*](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html) — 무한 테이블 모델·output mode·워터마크·state store 공식 문서
 - Apache Spark, [*Structured Streaming + Kafka Integration Guide*](https://spark.apache.org/docs/latest/structured-streaming-kafka-integration.html) — §6의 Kafka 소스·offset·`maxOffsetsPerTrigger`

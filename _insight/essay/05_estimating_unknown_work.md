@@ -6,7 +6,7 @@ updated : 2025-07-06 00:00:00 +0900
 tag     : estimation planning work essay
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/essay]]
 latex   : true
 status  : complete

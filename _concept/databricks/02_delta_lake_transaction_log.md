@@ -8,7 +8,7 @@ toc     : true
 comment : true
 latex   : false
 status  : draft
-public  : true
+public  : false
 parent  : [[/databricks]]
 confidence     : medium
 valid_from     : 2026-09-10

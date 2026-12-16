@@ -5,7 +5,7 @@
     var PER_PAGE = 10;
 
     function init() {
-        var list   = document.querySelector('.home-feed');
+        var list   = document.querySelector('.home-feed:not(.home-feed--featured)');
         var pager  = document.getElementById('all-pager');
         if (!list || !pager) return;
 

@@ -6,7 +6,7 @@ updated : 2025-09-25 00:00:00 +0900
 tag     : llm gpt bert transformer
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/llm]]
 latex   : true
 status  : complete

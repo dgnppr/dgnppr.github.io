@@ -19,7 +19,7 @@ relations:
 * TOC
 {:toc}
 
-> IAM 기술 원칙(최소 권한·그룹·키리스·감사)은 [클라우드 서비스 계정 관리 철칙](/concept/cloud/01_how_to_operate_iam_well)에 정리돼 있다. 이 문서는 그 원칙을 **아는 것과 별개의 문제** — 클라우드 운영 경험이 없는 조직이 GCP IAM을 처음부터 망치지 않게 까는 **순서와 성숙도별 도입 경로**를 다룬다. 원칙은 저 문서에, 여기서는 "무엇을 먼저, 무엇을 아직 하지 말 것인가"에.
+> 이 문서는 IAM 기술 원칙(최소 권한·그룹·키리스·감사)을 **아는 것과 별개의 문제** — 클라우드 운영 경험이 없는 조직이 GCP IAM을 처음부터 망치지 않게 까는 **순서와 성숙도별 도입 경로**를 다룬다. 여기서는 "무엇을 먼저, 무엇을 아직 하지 말 것인가"에.
 
 ## 미성숙 조직이 IAM을 망치는 6가지 실패 패턴
 
@@ -57,7 +57,7 @@ Organization (회사 = Cloud Identity/Workspace 도메인)
 
 ## 1. 사람은 그룹으로만 — 개인에게 직접 부여 금지
 
-- [ ] **Google Group으로만 역할을 부여했다.** `gcp-prod-viewers@`, `gcp-billing-admins@`, `gcp-shop-developers@`. 온보딩=그룹 추가, 오프보딩=그룹 제거. 개인에게 직접 붙이면 퇴사 때 모든 프로젝트를 뒤져야 한다(원칙 상세 → [철칙 5](/concept/cloud/01_how_to_operate_iam_well)).
+- [ ] **Google Group으로만 역할을 부여했다.** `gcp-prod-viewers@`, `gcp-billing-admins@`, `gcp-shop-developers@`. 온보딩=그룹 추가, 오프보딩=그룹 제거. 개인에게 직접 붙이면 퇴사 때 모든 프로젝트를 뒤져야 한다.
 
 ```bash
 # 그룹에 폴더 수준 권한 (개인이 아니라 그룹에)
@@ -126,7 +126,6 @@ gcloud policy-troubleshoot iam \
   --permission=storage.objects.get
 ```
 
-IAM Recommender로 과도한 권한을 좁히는 명령은 [철칙 7](/concept/cloud/01_how_to_operate_iam_well)에 있다 — 중복이라 여기서는 생략한다.
 
 ## 6. 성숙도별 도입 로드맵 — 한 번에 다 하지 마라
 
@@ -135,7 +134,7 @@ IAM Recommender로 과도한 권한을 좁히는 명령은 [철칙 7](/concept/c
 | 단계 | 켜는 것 | 아직 안 켜는 것 |
 |------|---------|-----------------|
 | **Crawl** (첫 1개월) | 조직 노드, `prod`/`nonprod` 폴더, 그룹 3~4개, predefined role, 조직 정책 3개(§3 필수), break-glass 계정, 결제 권한 분리 | custom role, IAM Conditions, VPC-SC, WIF |
-| **Walk** (1분기) | SA 워크로드별 분리, [키리스(WIF)](/concept/cloud/02_authenticate_gcp_without_service_accounts)로 키 제거, IAM Recommender 분기 리뷰, Audit Log 라우팅 | VPC-SC, IAM as code 전면화 |
+| **Walk** (1분기) | SA 워크로드별 분리, 키리스(WIF)로 키 제거, IAM Recommender 분기 리뷰, Audit Log 라우팅 | VPC-SC, IAM as code 전면화 |
 | **Run** (성숙 후) | custom role, IAM Conditions(시간·리소스 조건), VPC Service Controls, Terraform으로 IAM as code, 자동 접근 리뷰 | — |
 
 <div class="callout-info">

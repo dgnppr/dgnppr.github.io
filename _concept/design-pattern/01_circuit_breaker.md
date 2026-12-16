@@ -7,6 +7,7 @@ tag     : design-pattern
 toc     : true
 comment : true
 public  : true
+featured    : 5
 parent  : [[/design-pattern]]
 latex   : true
 status  : complete

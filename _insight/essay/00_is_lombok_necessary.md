@@ -7,7 +7,7 @@ updated : 2023-12-21 00:00:00 +0900
 tag     : java lombok
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/essay]]
 latex   : true
 status  : complete
