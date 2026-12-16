@@ -26,22 +26,24 @@ regenerate: true
 
     {% assign featured_pool = site.concept | concat: site.insight | concat: site.tool | concat: site.adr %}
     {% assign featured_docs = featured_pool | where: "public", true | where_exp: "item", "item.featured" | sort: "featured" %}
-    <div class="feed-head" style="margin-top:2rem">
-        <p class="home-section-title" style="margin:0">대표 글</p>
+    <div class="feed-head">
+        <p class="home-section-title" style="margin:0">Selected Writing</p>
     </div>
-    <ul class="home-featured">
+    <ul class="home-feed home-feed--featured">
         {% for doc in featured_docs %}
         {% assign url_parts = doc.url | split: "/" %}
-        <li>
-            <a class="home-featured__card" href="{{ doc.url | prepend: site.baseurl }}">
-                <span class="home-featured__category">{{ url_parts[2] | replace: "-", " " }}</span>
-                <span class="home-featured__title">{{ doc.title }}</span>
+        <li class="home-feed-item">
+            <a class="home-feed-link" href="{{ doc.url | prepend: site.baseurl }}">
+                <span class="home-feed-title">{{ doc.title }}</span>
+                <span class="home-feed-meta">
+                    <span class="home-feed-category">{{ url_parts[2] | replace: "-", " " }}</span>
+                </span>
             </a>
         </li>
         {% endfor %}
     </ul>
 
-    <div class="feed-head" style="margin-top:2rem">
+    <div class="feed-head">
         <p class="home-section-title" style="margin:0">All Documents</p>
         <div class="feed-tools">
             <div class="feed-search" id="feed-search-wrap">
@@ -82,11 +84,9 @@ regenerate: true
             <a class="home-feed-link" href="{{ doc.url | prepend: site.baseurl }}">
                 <span class="home-feed-title">{{ doc.title }}</span>
                 <span class="home-feed-meta">
-                    {% assign first_tag = doc.tag | split: ' ' | first %}
-                    {% if first_tag and first_tag != '' %}
-                    <span class="home-feed-tag">{{ first_tag }}</span>
-                    {% endif %}
-                    <time class="home-feed-date">{% include weekday.html d=doc.updated short=true %}, {{ doc.updated | date: "%b %d, %Y" }}</time>
+                    {% assign url_parts = doc.url | split: "/" %}
+                    <span class="home-feed-category">{{ url_parts[2] | replace: "-", " " }}</span>
+                    <time class="home-feed-date" datetime="{{ doc.updated | date: '%Y-%m-%d' }}">{{ doc.updated | date: "%Y.%m.%d" }}</time>
                 </span>
             </a>
         </li>
@@ -133,7 +133,7 @@ regenerate: true
         var el = document.getElementById('home-kg-container');
         if (!el) return;
         var hovered = 0;
-        document.querySelectorAll('.home-feed-link, .home-featured__card').forEach(function (link) {
+        document.querySelectorAll('.home-feed-link').forEach(function (link) {
             link.addEventListener('mouseenter', function () {
                 hovered++;
                 if (el._kg3dHoverFocus) el._kg3dHoverFocus(link.getAttribute('href'));

@@ -48,11 +48,7 @@
                     }
 
                     const rawDate = data.updated.replace(/^(\d{4}-\d{2}-\d{2}).*/, '$1');
-                    const _d = new Date(rawDate + 'T00:00:00');
-                    const _dow = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][_d.getDay()];
-                    const updated = _d.getFullYear() + '.' +
-                        String(_d.getMonth() + 1).padStart(2, '0') + '.' +
-                        String(_d.getDate()).padStart(2, '0') + ' ' + _dow;
+                    const updated = rawDate.replace(/-/g, '.');
                     const count = (data.children && data.children.length > 0) ? data.children.length : 0;
                     const badge = count > 0
                         ? `<span class="concept-card-badge" aria-label="하위 문서 ${count}개">${count}</span>`
@@ -63,7 +59,7 @@
                             `<span class="home-feed-title">${data.title}</span>` +
                             `<span class="home-feed-meta">` +
                                 badge +
-                                `<time class="home-feed-date" datetime="${updated}">${updated}</time>` +
+                                `<time class="home-feed-date" datetime="${rawDate}">${updated}</time>` +
                             `</span>` +
                         `</a>`;
                     document.getElementById(`child-document-${i}`).innerHTML = html;

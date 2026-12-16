@@ -151,11 +151,11 @@ public: true
 
         var listItems = '';
         for (var i = 0; i < data.length; i++) {
-            listItems += '<li id="' + getDocumentElementId(tagName, data[i]) + '" class="post-item"></li>';
+            listItems += '<li id="' + getDocumentElementId(tagName, data[i]) + '" class="home-feed-item"></li>';
         }
         document.getElementById('tag-collection').innerHTML =
             '<div class="tag-section"><h3>' + tagName + '</h3>' +
-            '<ul class="post-list">' + listItems + '</ul></div>';
+            '<ul class="home-feed">' + listItems + '</ul></div>';
 
         for (var i = 0; i < data.length; i++) {
             (function(docId) {
@@ -171,20 +171,15 @@ public: true
                 if (d == null) return;
 
                 var updatedDate = d.updated.replace(/^(\d{4}-\d{2}-\d{2}).*$/, '$1');
-                var excerpt = (d.summary == null || /^\s*$/.test(d.summary))
-                    ? ''
-                    : '<div class="post-excerpt">' + d.summary + '</div>';
-                var sub = (d.children && d.children.length > 0)
-                    ? '<div class="post-sub-document">서브 문서 ' + d.children.length + '개</div>'
-                    : '';
+                var category = (d.url.split('/')[2] || '').replace(/-/g, ' ');
 
                 var link =
-                    '<a class="post-link" href="' + d.url + '">' +
-                        '<div class="post-header">' +
-                            '<span class="post-title">' + d.title + '</span>' +
-                            '<span class="post-date" title="' + d.updated + '">' + updatedDate + '</span>' +
-                        '</div>' +
-                        excerpt + sub +
+                    '<a class="home-feed-link" href="' + d.url + '">' +
+                        '<span class="home-feed-title">' + d.title + '</span>' +
+                        '<span class="home-feed-meta">' +
+                            '<span class="home-feed-category">' + category + '</span>' +
+                            '<time class="home-feed-date" datetime="' + updatedDate + '">' + updatedDate.replace(/-/g, '.') + '</time>' +
+                        '</span>' +
                     '</a>';
 
                 document.getElementById(getDocumentElementId(tagName, documentId)).innerHTML = link;

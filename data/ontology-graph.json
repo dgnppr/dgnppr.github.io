@@ -31,11 +31,11 @@
         "UI 보고서만으로 분석",
         "자체 이벤트 트래킹으로 전면 대체"
       ],
-      "content_depth": 0.57,
+      "content_depth": 0.65,
       "importance": 3,
-      "depth": 0.62,
+      "depth": 0.65,
       "unanswered_questions": 0,
-      "learning_pressure": 1.13
+      "learning_pressure": 1.04
     },
     "adr/data-analytics/2026-002-metric-change-investigation-checklist": {
       "id": "adr/data-analytics/2026-002-metric-change-investigation-checklist",
@@ -180,11 +180,11 @@
       "date": "2026-07-09",
       "confidence": "medium",
       "mentioned_terms": [],
-      "content_depth": 0.68,
+      "content_depth": 0.77,
       "importance": 1,
-      "depth": 0.54,
+      "depth": 0.57,
       "unanswered_questions": 0,
-      "learning_pressure": 0.46
+      "learning_pressure": 0.43
     },
     "concept/bi/00_how_to_build_bi_dashboard": {
       "id": "concept/bi/00_how_to_build_bi_dashboard",
@@ -202,7 +202,7 @@
       "date": "2026-07-09",
       "confidence": "high",
       "mentioned_terms": [
-        "반복되는 의사결정을 자동화하는 인터페이스",
+        "반복되는 의사결정을 돕는 인터페이스",
         "그 화면을 보고 행동이 바뀌는가",
         "가장 마지막 표면",
         "의사결정 질문 정의",
@@ -309,17 +309,17 @@
         "Mart Layer"
       ],
       "content_depth": 0.85,
-      "importance": 3,
-      "depth": 0.77,
+      "importance": 1,
+      "depth": 0.75,
       "unanswered_questions": 0,
-      "learning_pressure": 0.68
+      "learning_pressure": 0.25
     },
     "concept/data-engineering/00_how_to_use_dataform_well": {
       "id": "concept/data-engineering/00_how_to_use_dataform_well",
       "type": "concept",
       "title": "Dataform을 잘 사용하는 방법",
       "path": "_concept/data-engineering/00_how_to_use_dataform_well.md",
-      "status": "draft",
+      "status": "complete",
       "tags": [
         "dataform",
         "bigquery",
@@ -374,9 +374,9 @@
       ],
       "content_depth": 0.85,
       "importance": 1,
-      "depth": 0.52,
+      "depth": 0.72,
       "unanswered_questions": 0,
-      "learning_pressure": 0.48
+      "learning_pressure": 0.28
     },
     "concept/data-engineering/01_lakehouse_table_formats": {
       "id": "concept/data-engineering/01_lakehouse_table_formats",
@@ -455,10 +455,10 @@
         "Hudi"
       ],
       "content_depth": 0.85,
-      "importance": 5,
-      "depth": 0.8,
+      "importance": 3,
+      "depth": 0.77,
       "unanswered_questions": 0,
-      "learning_pressure": 1.01
+      "learning_pressure": 0.68
     },
     "concept/data-engineering/02_file_and_memory_formats": {
       "id": "concept/data-engineering/02_file_and_memory_formats",
@@ -491,162 +491,6 @@
       "depth": 0.9,
       "unanswered_questions": 0,
       "learning_pressure": 0.1
-    },
-    "concept/data-engineering/05_data_ingestion_patterns_chapter_02": {
-      "id": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-      "type": "concept",
-      "title": "데이터 수집 파이프라인 설계 — Chapter 02 코드로 배우는 6가지 패턴",
-      "path": "_concept/data-engineering/05_data_ingestion_patterns_chapter_02.md",
-      "status": "complete",
-      "tags": [
-        "data-engineering",
-        "design-pattern",
-        "spark",
-        "delta-lake",
-        "airflow"
-      ],
-      "date": "2026-09-14",
-      "confidence": "high",
-      "mentioned_terms": [
-        "chapter-02",
-        "limit(1)",
-        "overwrite",
-        "devices",
-        "write",
-        "SparkKubernetesSensor",
-        "reschedule",
-        "visits",
-        "REPLICA IDENTITY FULL",
-        "op = \"c\"",
-        "update",
-        "events",
-        "maxFilesPerTrigger=4",
-        "startingVersion=0",
-        "에서",
-        "는 저장 옵션으로 전달되며,",
-        "key",
-        "value",
-        "partition",
-        "headers",
-        "offset",
-        "sortWithinPartitions",
-        "foreachBatch",
-        "startingOffsets",
-        "latest",
-        "(topic, partition, offset)",
-        "mode",
-        "device1",
-        "append",
-        "validated",
-        "Records[0]",
-        "payload",
-        "{'conf': payload}",
-        "DemoConfiguration",
-        "before",
-        "history()",
-        "reader",
-        "executeCompaction()",
-        "입력이 있으면 최대 1건을 남기는 코드",
-        "코드에서 얻는 인사이트:",
-        "실행할 때 전달하는 경로",
-        "완료 메타데이터 확장 예시",
-        "원본에 없는 설명용 모델",
-        "학습용으로 추가한 조회 코드"
-      ],
-      "content_depth": 1,
-      "importance": 1,
-      "depth": 0.93,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.08
-    },
-    "concept/databricks/04_unity_catalog_governance": {
-      "id": "concept/databricks/04_unity_catalog_governance",
-      "type": "concept",
-      "title": "Unity Catalog로 데이터 거버넌스 잡기",
-      "path": "_concept/databricks/04_unity_catalog_governance.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "unity-catalog",
-        "governance",
-        "spark"
-      ],
-      "date": "2026-09-03",
-      "valid_from": "Fri",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "dev",
-        "staging",
-        "prod",
-        "를 실행해도",
-        "orders",
-        "AccessDenied",
-        "COPY INTO",
-        "getTable",
-        "deleteTable",
-        "updatePermissions"
-      ],
-      "content_depth": 0.68,
-      "importance": 3,
-      "depth": 0.54,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.39
-    },
-    "concept/databricks/05_workflows_orchestration_monitoring": {
-      "id": "concept/databricks/05_workflows_orchestration_monitoring",
-      "type": "concept",
-      "title": "Databricks Workflows로 여러 태스크 오케스트레이션하고 모니터링하기",
-      "path": "_concept/databricks/05_workflows_orchestration_monitoring.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "workflows",
-        "jobs",
-        "monitoring"
-      ],
-      "date": "2026-09-05",
-      "valid_from": "Fri",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "dbt run",
-        "taskValues",
-        "taskKey",
-        "MERGE INTO",
-        "system",
-        "USE CATALOG",
-        "USE SCHEMA"
-      ],
-      "content_depth": 0.85,
-      "importance": 3,
-      "depth": 0.6,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.21
-    },
-    "concept/databricks/06_secrets_service_principals": {
-      "id": "concept/databricks/06_secrets_service_principals",
-      "type": "concept",
-      "title": "Secret과 Service Principal로 자격 증명 관리하기",
-      "path": "_concept/databricks/06_secrets_service_principals.md",
-      "status": "draft",
-      "tags": [
-        "databricks",
-        "security",
-        "secrets",
-        "service-principal"
-      ],
-      "date": "2026-09-09",
-      "valid_from": "Fri",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "print",
-        "[REDACTED]",
-        "databricks bundle deploy"
-      ],
-      "content_depth": 0.92,
-      "importance": 1,
-      "depth": 0.6,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.4
     },
     "concept/dbt/01_dbt_core_features": {
       "id": "concept/dbt/01_dbt_core_features",
@@ -807,7 +651,7 @@
       "type": "concept",
       "title": "dbt 실전 프로젝트 구조와 배포 파이프라인",
       "path": "_concept/dbt/03_dbt_in_practice.md",
-      "status": "draft",
+      "status": "complete",
       "tags": [
         "dbt",
         "project-structure",
@@ -859,21 +703,19 @@
         "검증 부재",
         "디렉토리 = 규칙",
         "target",
-        "동작을 정확히 이해하고 명시적으로 정하는 것",
         "변경분과 그 하류만 빌드",
         "한 방에 다 돌릴지, 부분만 돌릴지",
         "무엇이 스케줄을 쥐는지",
         "태그와 그래프 셀렉터",
         "멱등성",
         "문서가 코드와 같은 저장소·같은 PR에 산다",
-        "데이터 계약의 종착점을 문서화하는 장치",
         "구조화된 데이터"
       ],
       "content_depth": 1,
       "importance": 1,
-      "depth": 0.7,
+      "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 0.3
+      "learning_pressure": 0.1
     },
     "concept/design-pattern/00_how_to_use_strategy_pattern": {
       "id": "concept/design-pattern/00_how_to_use_strategy_pattern",
@@ -984,17 +826,17 @@
         "상태를 유한하게 유지하는 것"
       ],
       "content_depth": 1,
-      "importance": 5,
-      "depth": 0.65,
+      "importance": 3,
+      "depth": 0.63,
       "unanswered_questions": 0,
-      "learning_pressure": 1.75
+      "learning_pressure": 1.13
     },
     "concept/spark/02_spark_performance_tuning": {
       "id": "concept/spark/02_spark_performance_tuning",
       "type": "concept",
       "title": "Spark 성능 튜닝 느린 잡 진단과 최적화",
       "path": "_concept/spark/02_spark_performance_tuning.md",
-      "status": "draft",
+      "status": "complete",
       "tags": [
         "spark",
         "performance",
@@ -1037,9 +879,9 @@
       ],
       "content_depth": 0.92,
       "importance": 1,
-      "depth": 0.57,
+      "depth": 0.77,
       "unanswered_questions": 0,
-      "learning_pressure": 0.43
+      "learning_pressure": 0.23
     },
     "concept/springboot/01_how_to_handle_transaction_event_listener_exception": {
       "id": "concept/springboot/01_how_to_handle_transaction_event_listener_exception",
@@ -1373,66 +1215,6 @@
       "type": "references"
     },
     {
-      "from": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-      "to": "concept/data-engineering/01_lakehouse_table_formats",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-      "to": "concept/spark/01_structured_streaming",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-      "to": "concept/data-architect/03_medallion_advanced_patterns",
-      "type": "extends"
-    },
-    {
-      "from": "concept/databricks/04_unity_catalog_governance",
-      "to": "concept/databricks/01_databricks_intro",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/04_unity_catalog_governance",
-      "to": "concept/databricks/02_delta_lake_transaction_log",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/04_unity_catalog_governance",
-      "to": "concept/databricks/03_spark_cluster_types",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/05_workflows_orchestration_monitoring",
-      "to": "concept/databricks/01_databricks_intro",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/05_workflows_orchestration_monitoring",
-      "to": "concept/databricks/02_delta_lake_transaction_log",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/05_workflows_orchestration_monitoring",
-      "to": "concept/databricks/03_spark_cluster_types",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/06_secrets_service_principals",
-      "to": "concept/databricks/01_databricks_intro",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/06_secrets_service_principals",
-      "to": "concept/databricks/04_unity_catalog_governance",
-      "type": "references"
-    },
-    {
-      "from": "concept/databricks/06_secrets_service_principals",
-      "to": "concept/databricks/05_workflows_orchestration_monitoring",
-      "type": "references"
-    },
-    {
       "from": "concept/dbt/01_dbt_core_features",
       "to": "concept/dbt/00_what_is_dbt",
       "type": "extends"
@@ -1525,16 +1307,6 @@
   ],
   "content_mentioned_concepts": [
     {
-      "term": "append",
-      "count": 4,
-      "mentioned_by": [
-        "concept/data-architect/02_how_to_architect_medallion_well",
-        "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/dbt/02_dbt_advanced",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
       "term": "incremental",
       "count": 4,
       "mentioned_by": [
@@ -1545,12 +1317,12 @@
       ]
     },
     {
-      "term": "staging",
+      "term": "append",
       "count": 3,
       "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/databricks/04_unity_catalog_governance",
-        "concept/dbt/03_dbt_in_practice"
+        "concept/data-architect/02_how_to_architect_medallion_well",
+        "concept/dbt/02_dbt_advanced",
+        "concept/spark/01_structured_streaming"
       ]
     },
     {
@@ -1620,6 +1392,14 @@
       ]
     },
     {
+      "term": "staging",
+      "count": 2,
+      "mentioned_by": [
+        "concept/data-engineering/00_how_to_use_dataform_well",
+        "concept/dbt/03_dbt_in_practice"
+      ]
+    },
+    {
       "term": "ref",
       "count": 2,
       "mentioned_by": [
@@ -1641,54 +1421,6 @@
       "mentioned_by": [
         "concept/data-engineering/01_lakehouse_table_formats",
         "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "update",
-      "count": 2,
-      "mentioned_by": [
-        "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "value",
-      "count": 2,
-      "mentioned_by": [
-        "concept/data-engineering/05_data_ingestion_patterns_chapter_02",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "dev",
-      "count": 2,
-      "mentioned_by": [
-        "concept/databricks/04_unity_catalog_governance",
-        "tool/cloud/03_how_to_use_terraform"
-      ]
-    },
-    {
-      "term": "prod",
-      "count": 2,
-      "mentioned_by": [
-        "concept/databricks/04_unity_catalog_governance",
-        "tool/cloud/01_gcp_iam_for_new_to_cloud_org"
-      ]
-    },
-    {
-      "term": "orders",
-      "count": 2,
-      "mentioned_by": [
-        "concept/databricks/04_unity_catalog_governance",
-        "concept/spark/01_structured_streaming"
-      ]
-    },
-    {
-      "term": "dbt run",
-      "count": 2,
-      "mentioned_by": [
-        "concept/databricks/05_workflows_orchestration_monitoring",
-        "concept/dbt/03_dbt_in_practice"
       ]
     },
     {

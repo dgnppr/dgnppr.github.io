@@ -6,10 +6,15 @@
     }
 }
 
+// 글 목록 공통 컴포넌트: 홈·카테고리·태그 화면이 함께 쓴다
 .home-feed {
     list-style: none;
     padding: 0;
     margin: 0 0 1.5rem;
+}
+
+.home-feed-item {
+    margin: 0;
 }
 
 .home-feed-item + .home-feed-item {
@@ -20,8 +25,8 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 14px;
-    padding: 15px 8px;
+    gap: 16px;
+    padding: 14px 8px;
     text-decoration: none;
     color: inherit;
     border-radius: 6px;
@@ -33,34 +38,77 @@
 
     &:hover {
         background: var(--color-surface-hover);
+        text-decoration: none;
 
         .home-feed-title {
-            color: var(--color-interactive-hover);
+            color: var(--color-accent);
         }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: -2px;
     }
 }
 
 .home-feed-title {
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: var(--color-text-heading);
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-text-heading);
+    word-break: keep-all;
     transition: color 0.1s ease;
 }
 
 .home-feed-meta {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: baseline;
+    gap: 14px;
     flex-shrink: 0;
+    font-size: 0.78rem;
+    color: var(--color-text-tertiary);
 }
 
-.home-feed-tag {
-    display: none;
+.home-feed-category {
+    white-space: nowrap;
+}
+
+.home-feed-date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+// 선정 글: 같은 행에 순번만 더한다
+.home-feed--featured {
+    counter-reset: featured;
+
+    .home-feed-link::before {
+        counter-increment: featured;
+        content: counter(featured, decimal-leading-zero);
+        width: 20px;
+        flex-shrink: 0;
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text-tertiary);
+    }
+}
+
+@media (max-width: 600px) {
+    .home-feed-link {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    .home-feed-meta {
+        flex-basis: 100%;
+    }
+
+    .home-feed--featured {
+        .home-feed-title { flex-basis: calc(100% - 36px); }
+        .home-feed-meta { padding-left: 36px; }
+    }
 }
 
 .concept-card-badge {
@@ -337,9 +385,9 @@
 }
 
 .home-section-title {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--color-text-tertiary);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text-heading);
     letter-spacing: 0.01em;
     margin: 1.2rem 4px 0.4rem;
     padding-bottom: 0.4rem;
@@ -555,62 +603,4 @@
     &--tool    { @include entity-badge(--color-entity-tool, --color-entity-tool-bg); }
     &--event   { @include entity-badge(--color-entity-event, --color-entity-event-bg); }
     &--adr     { @include entity-badge(--color-entity-adr, --color-entity-adr-bg); }
-}
-
-
-// 대표 글: 목록과 구분되는 카드 그리드
-.home .home-section-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--color-text-heading);
-}
-
-.home-featured {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-
-    li { display: flex; margin: 0; }
-
-    &__card {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 6px;
-        padding: 14px 16px;
-        border: 1px solid var(--color-border-subtle);
-        border-left: 3px solid var(--color-accent);
-        border-radius: 8px;
-        background: var(--color-surface-hover);
-        text-decoration: none;
-        transition: border-color 0.12s ease;
-
-        &:hover { border-color: var(--color-accent); text-decoration: none; }
-
-        &:focus-visible {
-            outline: 2px solid var(--color-accent);
-            outline-offset: 2px;
-        }
-    }
-
-    &__category {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--color-accent);
-    }
-
-    &__title {
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1.45;
-        color: var(--color-text-heading);
-        word-break: keep-all;
-    }
-
-    @media (max-width: 600px) { grid-template-columns: 1fr; }
 }
