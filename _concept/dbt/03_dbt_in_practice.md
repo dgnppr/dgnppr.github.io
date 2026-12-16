@@ -7,7 +7,7 @@ tag         : dbt project-structure ci-cd orchestration data-engineering
 toc         : true
 comment     : true
 latex       : true
-status      : draft
+status      : complete
 public      : true
 featured    : 3
 parent      : [[/dbt]]
@@ -21,15 +21,15 @@ relations:
 * TOC
 {:toc}
 
-## 문제: dbt는 쉽게 시작하지만, 쉽게 무너진다
+## 문제: 프로젝트가 커지면 생기는 일
 
 `dbt run` 한 줄로 첫 모델을 만드는 건 10분이면 된다. 문제는 그다음이다. 모델이 30개를 넘고, 팀원이 두세 명 붙고, 프로덕션 데이터에 손을 대기 시작하는 순간 세 가지가 동시에 터진다.
 
-- **구조 붕괴** — `models/` 아래에 `orders.sql`, `orders_v2.sql`, `orders_final.sql`이 평평하게 쌓인다. 어떤 게 소스에 가깝고 어떤 게 최종인지 파일 이름만으로 알 수 없다.
-- **환경 오염** — 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
-- **검증 부재** — PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
+- **구조 붕괴**: `models/` 아래에 `orders.sql`, `orders_v2.sql`, `orders_final.sql`이 평평하게 쌓인다. 어떤 게 소스에 가깝고 어떤 게 최종인지 파일 이름만으로 알 수 없다.
+- **환경 오염**: 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
+- **검증 부재**: PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
 
-이 글은 dbt Core 1.x를 실무에 얹을 때의 다섯 축 — **프로젝트 구조 / 환경 분리 / CI/CD / 오케스트레이션 / 문서화** — 을 실제 트리와 설정으로 다룬다. state/defer의 내부 메커니즘과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서, 테스트·소스 정의 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다. 여기서는 "어떻게 배치하고 배포하는가"에 집중한다.
+이 글은 dbt Core 1.x를 실무에 얹을 때의 다섯 가지, 즉 프로젝트 구조, 환경 분리, CI/CD, 오케스트레이션, 문서화를 실제 트리와 설정으로 다룬다. state/defer의 내부 메커니즘과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서, 테스트·소스 정의 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다. 여기서는 "어떻게 배치하고 배포하는가"에 집중한다.
 
 ## 레이어드 프로젝트 구조: staging / intermediate / marts
 
@@ -134,7 +134,7 @@ analytics:
 
 핵심 원칙 세 가지.
 
-1. **`target: dev`를 기본값으로.** prod를 명시적으로 지정해야만 프로덕션에 쓰이도록 한다. 기본값이 prod이면 사고는 시간 문제다.
+1. **`target: dev`를 기본값으로.** prod를 명시적으로 지정해야만 프로덕션에 쓰이도록 한다. 기본값이 prod이면 실수로 프로덕션에 쓰기 쉽다.
 2. **개발자마다 개인 dataset.** dev의 `dataset`을 `dbt_<이름>`으로 두면 팀원끼리 서로의 빌드를 덮어쓰지 않는다.
 3. **자격증명은 파일에 박지 않는다.** `env_var()`로 주입한다. `profiles.yml`은 절대 커밋하지 않거나, 커밋하되 비밀값은 전부 환경변수로 뺀다.
 
@@ -163,7 +163,7 @@ dbt의 기본 `generate_schema_name` 동작은 직관적이지 않다. **커스�
 {%- endmacro %}
 ```
 
-이렇게 하면 prod는 `staging`/`marts`로 깔끔히 나뉘고, dev는 모든 모델이 `dbt_dragonappear` 한 곳에 모여 개발이 편해진다. 어느 쪽이 맞는지는 조직 규칙에 달렸다 — 중요한 건 **동작을 정확히 이해하고 명시적으로 정하는 것**이다. 기본 동작을 모른 채 두면 프로덕션에 예상치 못한 스키마 이름이 생긴다.
+이렇게 하면 prod는 `staging`/`marts`로 깔끔히 나뉘고, dev는 모든 모델이 `dbt_dragonappear` 한 곳에 모여 개발이 편해진다. 어느 쪽이 맞는지는 조직 규칙에 달렸다. 중요한 것은 동작을 정확히 이해하고 명시적으로 정하는 것이다. 기본 동작을 모른 채 두면 프로덕션에 예상치 못한 스키마 이름이 생긴다.
 
 ## CI/CD: PR마다 자동으로 빌드하고 테스트한다
 
@@ -197,7 +197,7 @@ jobs:
         run: dbt build --target ci --fail-fast
 ```
 
-`dbt build`는 **모델·테스트·시드·스냅샷을 DAG 순서대로 한 번에** 실행한다. `run` 다음 `test`를 따로 부르는 것보다 낫다 — 모델이 빌드된 직후 그 모델의 테스트가 즉시 돌아, 하류 모델이 오염된 데이터 위에서 빌드되는 걸 막는다.
+`dbt build`는 **모델·테스트·시드·스냅샷을 DAG 순서대로 한 번에** 실행한다. `run` 다음 `test`를 따로 부르는 것보다 낫다. 모델이 빌드된 직후 그 모델의 테스트가 즉시 돌아, 하류 모델이 오염된 데이터 위에서 빌드되는 걸 막는다.
 
 CI target은 PR별로 격리된 스키마에 쓰도록 잡는다. `+schema`를 PR 번호나 브랜치로 동적 생성하면 병렬 PR이 서로를 덮지 않는다.
 
@@ -215,7 +215,7 @@ CI target은 PR별로 격리된 스키마에 쓰도록 잡는다. `+schema`를 P
             --target ci
 ```
 
-`state:modified+`는 "바뀐 모델과 그 하류 전부", `--defer --state`는 "안 바뀐 상위 모델은 프로덕션 산출물을 참조"하도록 한다. `state:modified`·`defer`의 동작 원리와 manifest 비교 메커니즘은 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 상세히 다뤘다. 여기서 짚을 파이프라인 관점의 실무 포인트는 하나다 — **Slim CI는 프로덕션의 `manifest.json`(기준 상태)을 CI 러너가 가져올 수 있어야 성립한다.** 보통 prod 배포 잡이 아티팩트를 GCS에 업로드하고, CI 잡이 그걸 내려받아 `--state` 경로에 둔다.
+`state:modified+`는 "바뀐 모델과 그 하류 전부", `--defer --state`는 "안 바뀐 상위 모델은 프로덕션 산출물을 참조"하도록 한다. `state:modified`·`defer`의 동작 원리와 manifest 비교 메커니즘은 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 상세히 다뤘다. 여기서 짚을 파이프라인 관점의 실무 포인트는 **Slim CI는 프로덕션의 `manifest.json`(기준 상태)을 CI 러너가 가져올 수 있어야 성립한다**는 것이다. 보통 prod 배포 잡이 아티팩트를 GCS에 업로드하고, CI 잡이 그걸 내려받아 `--state` 경로에 둔다.
 
 | 방식 | 빌드 범위 | 속도/비용 | 전제 |
 |------|-----------|-----------|------|
@@ -226,7 +226,7 @@ CI target은 PR별로 격리된 스키마에 쓰도록 잡는다. `+schema`를 P
 
 ## 오케스트레이션: 무엇을, 언제, 얼마나 돌릴지
 
-CI가 "머지해도 되는가"를 본다면, 오케스트레이션은 "프로덕션에서 정기적으로 어떻게 돌릴 것인가"다. 두 가지 축이 있다 — **한 방에 다 돌릴지, 부분만 돌릴지**, 그리고 **무엇이 스케줄을 쥐는지**.
+CI가 "머지해도 되는가"를 본다면, 오케스트레이션은 "프로덕션에서 정기적으로 어떻게 돌릴 것인가"다. 두 가지 축이 있다: **한 방에 다 돌릴지, 부분만 돌릴지**, 그리고 **무엇이 스케줄을 쥐는지**.
 
 가장 단순한 프로덕션 실행은 하루 한 번 전체 빌드다.
 
@@ -305,9 +305,9 @@ with DAG(
 
 Airflow 관점의 대원칙은 **멱등성**이다. 태스크는 언제 재실행돼도 같은 결과를 내야 한다. `dbt build`는 `table` 물화라면 멱등적이지만, `incremental` 모델은 재실행 시 중복 적재 위험이 있으므로 `unique_key`와 병합 전략을 반드시 검증한다.
 
-> dbt DAG을 태스크 단위로 자동 펼치고 싶다면 `astronomer-cosmos` 같은 도구가 dbt manifest를 파싱해 모델별 Airflow 태스크를 생성해준다. 단, DAG 파싱 비용과 의존성이 늘어난다 — 태그 분할로 충분한지 먼저 따진다.
+> dbt DAG을 태스크 단위로 자동 펼치고 싶다면 `astronomer-cosmos` 같은 도구가 dbt manifest를 파싱해 모델별 Airflow 태스크를 생성해준다. 단, DAG 파싱 비용과 의존성이 늘어난다. 태그 분할로 충분한지 먼저 따진다.
 
-## 문서화: 코드 옆에 붙는 살아있는 카탈로그
+## 문서화: 코드와 함께 관리하는 카탈로그
 
 dbt 문서의 강점은 **문서가 코드와 같은 저장소·같은 PR에 산다**는 점이다. 별도 위키가 코드와 어긋나는 문제를 구조적으로 줄인다.
 
@@ -375,7 +375,7 @@ exposures:
       email: finance@company.com
 ```
 
-exposure를 정의하면 `dbt build --select +exposure:finance_weekly_dashboard`로 "이 대시보드가 의존하는 모든 것"을 한 번에 빌드할 수 있고, lineage 그래프에 소비 지점이 노드로 나타난다. **데이터 계약의 종착점을 문서화하는 장치**다.
+exposure를 정의하면 `dbt build --select +exposure:finance_weekly_dashboard`로 "이 대시보드가 의존하는 모든 것"을 한 번에 빌드할 수 있고, lineage 그래프에 소비 지점이 노드로 나타난다. 어떤 소비자가 데이터에 의존하는지가 문서에 남는다.
 
 ## 관측: 실행 아티팩트를 데이터로 다룬다
 
@@ -415,5 +415,5 @@ for r in results["results"]:
 4. **오케스트레이션.** `dbt build` 한 방으로 시작, 신선도가 갈리면 태그·셀렉터로 분할.
 5. **문서화·관측.** description·`persist_docs`·exposures로 카탈로그를 만들고, 아티팩트를 데이터로 다룬다.
 
-각 단계의 심화 — state/defer 내부와 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/), 테스트·소스 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)로 이어진다.
+각 단계의 심화 내용 가운데 state/defer 내부와 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/), 테스트·소스 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다.
 {% endraw %}

@@ -7,7 +7,7 @@ tag     : dataform bigquery sql data-engineering
 toc     : true
 comment : true
 latex   : true
-status  : draft
+status  : complete
 public  : true
 featured    : 2
 parent  : [[/data-engineering]]
@@ -22,9 +22,9 @@ valid_from     : 2026-06-26
 
 ## 개요
 
-Dataform은 BigQuery 위에서 SQL 기반 데이터 파이프라인을 관리하는 도구다. dbt와 유사하지만 Google Cloud에 완전 통합되어 있어 BigQuery 환경에서는 더 자연스러운 선택이다. 단순히 SQL을 실행하는 것을 넘어, 의존성 관리·테스트·문서화·스케줄링을 코드로 다룰 수 있다.
+Dataform은 BigQuery 위에서 SQL 기반 데이터 파이프라인을 관리하는 도구다. dbt와 유사하지만 Google Cloud에 완전 통합되어 있어 BigQuery 환경에서는 더 자연스러운 선택이다. SQL 실행과 함께 의존성 관리, 테스트, 문서화, 스케줄링을 코드로 다룬다.
 
-핵심 가치는 세 가지다:
+주요 특징은 다음과 같다.
 - **선언적 의존성**: DAG를 직접 그리지 않고 `ref()`만으로 실행 순서가 결정된다
 - **환경 분리 내장**: dev/prod 분기를 SQL 레벨에서 처리한다
 - **BigQuery 네이티브**: 파티셔닝, 클러스터링, 슬롯 설정이 config 블록에서 직접 제어된다
@@ -806,7 +806,7 @@ FROM ${ref("mart", "orders")}
 
 - **dev 환경 샘플링**: `WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)` 패턴
 - **불필요한 assertion 범위 제거**: CI에서는 critical 태그만 실행
-- **슬롯 예약**: 예측 가능한 워크로드는 Flex Slots보다 예약 슬롯이 저렴
+- **슬롯 예약**: 예측 가능한 워크로드는 BigQuery Editions의 슬롯 약정이 on-demand보다 저렴할 수 있음
 
 ---
 
