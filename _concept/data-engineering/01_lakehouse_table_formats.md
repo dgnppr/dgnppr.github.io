@@ -49,11 +49,11 @@ data lake는 S3/GCS 같은 object storage에 Parquet 파일을 쌓는 구조다.
 
 ## 공통 메커니즘: 세 포맷의 구조는 같다
 
-세부는 다르지만 핵심 아이디어는 동일하다. 이걸 먼저 잡으면 세 포맷의 차이는 "구현 선택"으로 읽힌다.
+세부는 다르지만 핵심 아이디어는 동일하다. 이 구조를 이해하면 세 포맷의 차이는 구현 방식의 차이로 볼 수 있다.
 
 1. **데이터 파일은 불변(immutable)이다.** 한번 쓴 Parquet는 절대 수정하지 않는다. 수정·삭제는 "새 파일을 쓰고 메타데이터에서 옛 파일을 제외"하는 방식으로 표현한다.
 2. **메타데이터가 '지금 이 테이블 = 이 파일 집합'을 정의한다.** 테이블 상태 = 메타데이터가 가리키는 파일들의 합. 디렉토리 리스팅이 아니라 메타데이터를 읽는다.
-3. **커밋 = 메타데이터 포인터의 원자적 교체(atomic swap).** 새 상태를 통째로 만든 뒤, 최상위 포인터 하나만 원자적으로 바꾼다. 이 스왑이 성공하면 커밋, 실패하면 없던 일. 이것이 ACID의 A를 만든다.
+3. **커밋 = 메타데이터 포인터의 원자적 교체(atomic swap).** 새 상태를 통째로 만든 뒤, 최상위 포인터 하나만 원자적으로 바꾼다. 이 스왑이 성공하면 커밋, 실패하면 없던 일. ACID의 원자성은 여기서 나온다.
 4. **격리는 낙관적 동시성 제어(OCC)로.** 각 writer는 "내가 읽은 버전"을 기억하고, 커밋 직전에 "그 사이 남이 바꿨나"를 확인한다. 바뀌었으면 충돌 → 재시도. 스냅샷 격리(snapshot isolation)를 준다.
 5. **각 커밋이 스냅샷을 남긴다 → time travel.** 옛 메타데이터를 지우지 않으므로 "버전 N 시점의 테이블"을 그대로 조회할 수 있다.
 
@@ -61,7 +61,7 @@ data lake는 S3/GCS 같은 object storage에 Parquet 파일을 쌓는 구조다.
 
 ## 핵심 축: Copy-on-Write vs Merge-on-Read
 
-이 하나가 세 포맷을 관통하는 가장 중요한 튜닝 축이다. "행 하나를 수정할 때 무엇을 다시 쓰는가"의 문제다.
+세 포맷에 공통으로 해당하는 중요한 튜닝 선택이다. "행 하나를 수정할 때 무엇을 다시 쓰는가"의 문제다.
 
 **Copy-on-Write (CoW).** 수정 대상 행이 든 데이터 파일을 통째로 다시 쓴다. 새 파일에 "수정본"이 들어가고 옛 파일은 메타데이터에서 빠진다.
 - 읽기: 빠르다. 읽을 때 할 일이 없다. 파일이 곧 최신 상태.
@@ -121,7 +121,7 @@ SELECT * FROM db.events WHERE ts >= '2026-07-10';
 - CoW도 여전히 선택 가능(엔진 설정으로 `copy-on-write` / `merge-on-read` 지정).
 - **spec v3**은 deletion vector, 새 타입(variant 등), row lineage 등을 추가하는 방향으로 진행 중이다(2026 기준 확산 단계). 버전별 기능은 사용하는 엔진의 지원 범위를 확인해야 한다. *이 문단은 시점 의존, 확신도 medium*
 
-### 카탈로그: REST catalog가 판을 바꿨다
+### 카탈로그: REST catalog
 
 Iceberg는 카탈로그 구현을 여럿 지원한다(Hive, JDBC, Glue, Nessie...). 그중 **REST catalog 스펙**이 중요하다. 카탈로그를 HTTP API로 표준화해서, 엔진이 벤더별 카탈로그 구현에 묶이지 않고 어떤 Iceberg 카탈로그와도 붙을 수 있게 했다. 뒤의 "수렴" 절에서 다시 다룬다.
 
@@ -194,7 +194,7 @@ Hudi는 CoW/MoR를 **테이블 타입**으로 고정한다.
 - **Merge-on-Read 테이블**: base 파일 + row 기반 **log(delta) 파일**. 쓰기가 빠르고, compaction으로 주기적으로 병합.
   - 쿼리 타입이 갈린다: **snapshot query**(base+log 병합, 최신), **read-optimized query**(base만, 빠르지만 최근 delta 누락), **incremental query**.
 
-### 증분 쿼리 (incremental query): Hudi의 킬러 기능
+### 증분 쿼리 (incremental query): Hudi의 대표 기능
 
 "커밋 T 이후 바뀐 레코드만" 뽑아낼 수 있다. 전체 재스캔 없이 변경분만 downstream으로 흘려보내는 **증분 ETL/CDC 파이프라인**의 핵심이다.
 
@@ -217,7 +217,7 @@ Hudi는 CoW/MoR를 **테이블 타입**으로 고정한다.
 
 ### 테이블 서비스
 
-compaction·clustering·cleaning·indexing을 **inline(쓰기와 함께) 또는 async(별도)**로 돌린다. 유연하지만 운영 튜닝 포인트가 셋 중 가장 많다. 강력함의 대가로 복잡도가 높다.
+compaction·clustering·cleaning·indexing을 **inline(쓰기와 함께) 또는 async(별도)**로 돌린다. 유연하지만 운영 튜닝 포인트가 셋 중 가장 많다. 기능이 많은 만큼 운영이 복잡하다.
 
 ## 비교 정리
 
@@ -254,11 +254,11 @@ compaction·clustering·cleaning·indexing을 **inline(쓰기와 함께) 또는 
 
 결론적으로 데이터 파일(Parquet)은 공통, 카탈로그는 REST로 표준화, 테이블 메타데이터는 XTable/UniForm으로 번역 가능해지는 방향이다. "포맷 하나에 올인"의 리스크가 예전보다 줄고 있다.
 
-## 한계·주의
+## 한계와 주의점
 
-정직하게 짚을 것들.
+도입 전에 확인할 것들이다.
 
-- **small file 문제는 안 사라진다.** 스트리밍/잦은 커밋은 작은 파일을 양산한다. compaction/OPTIMIZE를 안 돌리면 읽기 성능이 계속 나빠진다. 세 포맷 공통.
+- **small file 문제는 남는다.** 스트리밍/잦은 커밋은 작은 파일을 양산한다. compaction/OPTIMIZE를 안 돌리면 읽기 성능이 계속 나빠진다. 세 포맷 공통.
 - **메타데이터도 부풀어 오른다.** 커밋이 쌓이면 manifest/로그/타임라인이 커진다. Iceberg는 만료(expire snapshots), Delta는 VACUUM, Hudi는 clean으로 관리해야 하는데, 이걸 하면 **time travel 범위가 줄어든다.** 보존과 성능은 트레이드오프.
 - **object storage의 커밋 원자성에 의존한다.** 특히 S3 위 Delta의 다중 writer는 역사적으로 외부 락(DynamoDB)이 필요했다. 스토리지의 조건부 쓰기 지원 여부를 확인해야 한다.
 - **MoR에는 비용이 있다.** 쓰기를 싸게 만든 대가를 읽기와 compaction 운영이 치른다. compaction을 게을리하면 읽기가 무너진다.
@@ -269,6 +269,6 @@ compaction·clustering·cleaning·indexing을 **inline(쓰기와 함께) 또는 
 
 - Iceberg·Delta·Hudi는 Parquet를 대체하는 게 아니라 그 위에 **트랜잭션 메타데이터**를 얹어 파일 더미를 ACID 테이블로 만든다.
 - 세 포맷의 공통 구조: **불변 파일 + 메타데이터/로그 + 원자적 포인터 스왑 + OCC 스냅샷 격리 + time travel.**
-- 가장 중요한 튜닝 축은 **CoW vs MoR** — 읽기를 싸게 할지 쓰기를 싸게 할지.
+- 가장 중요한 튜닝 선택은 **CoW와 MoR**로, 읽기와 쓰기 중 어느 쪽 비용을 줄일지를 정한다.
 - 성향: **Iceberg**=엔진 중립·파티션 진화, **Delta**=Spark 생태계 완성도, **Hudi**=upsert·증분·스트리밍.
 - 2026 현재 REST catalog·UniForm·XTable로 상호운용이 커지고, 무게추는 Iceberg로 기우는 신호가 강하다. 선택은 "어느 생태계에 있고, read-heavy인가 write-heavy인가"로 대개 갈린다.

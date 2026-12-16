@@ -22,7 +22,7 @@ relations:
 
 ## 이 문서의 위치
 
-dbt의 기본기(`ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초)는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 실제로 문제를 일으키는 지점**만 파고든다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
+dbt의 기본기(`ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초)는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 문제가 자주 생기는 부분**을 다룬다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
 
 기준은 dbt Core 1.x다. 증분 전략과 제약(constraint)은 어댑터마다 지원 범위가 다르므로, 각 절에서 어댑터를 명시한다.
 
@@ -100,7 +100,7 @@ dbt는 증분 모델을 **임시 테이블(또는 CTE)에 델타를 만들고, �
 
 또한 기본 `merge`는 매치된 행의 **모든 컬럼**을 update한다. 특정 컬럼만 갱신하려면 `merge_update_columns`, 반대로 특정 컬럼을 보존하려면 `merge_exclude_columns`를 쓴다. `created_at` 같은 최초 적재 시각을 보존할 때 유용하다.
 
-### insert_overwrite: 파티션이 곧 트랜잭션 경계
+### insert_overwrite: 파티션 단위로 교체하기
 
 `insert_overwrite`는 행 단위 병합 대신, 델타가 포함하는 파티션 값 집합을 구하고 그 파티션들을 통째로 교체한다. BigQuery에서는 파티션 테이블에 대해 이 전략이 특히 효과적이다. `unique_key`가 필요 없다. 파티션 자체가 재처리 단위이기 때문이다.
 
@@ -180,7 +180,7 @@ lookback으로도 못 잡는 지연(창을 넘긴 데이터, 하드 딜리트, �
 
 ### 패키지: packages.yml과 dbt deps
 
-바퀴를 다시 발명하지 않는다. `dbt_utils`, `dbt_expectations`, `codegen` 등은 검증된 매크로 모음이다.
+직접 만들기 전에 패키지를 확인한다. `dbt_utils`, `dbt_expectations`, `codegen` 등은 검증된 매크로 모음이다.
 
 ```yaml
 # packages.yml
@@ -258,7 +258,7 @@ hook과 달리 `grants`는 멱등적이고, `copy_grants` 등 재빌드 시 권�
 
 ## model contracts와 constraints
 
-증분 모델의 스키마 표류, 다운스트림 계약 파기는 운영 사고의 단골이다. **contract**는 모델의 출력 스키마를 YAML에 명시하고, dbt가 빌드 타임에 그 계약을 강제하게 만든다.
+증분 모델의 스키마 표류, 다운스트림 계약 파기는 운영에서 자주 문제가 된다. **contract**는 모델의 출력 스키마를 YAML에 명시하고, dbt가 빌드 타임에 그 계약을 강제하게 만든다.
 
 ```yaml
 # models/marts/schema.yml
@@ -283,7 +283,7 @@ models:
 
 `contract.enforced: true`이면 dbt는 모델 SQL의 실제 출력 타입이 선언된 `data_type`과 다르거나 컬럼이 빠지면 **빌드를 실패**시킨다. 이것이 계약의 1차 가치다: 스키마 변경이 다운스트림에서 뒤늦게 드러나지 않고 빌드 단계에서 실패한다.
 
-주의할 점은 **constraint의 실제 강제 여부는 플랫폼마다 다르다**는 것이다.
+다만 **constraint를 실제로 강제하는지는 플랫폼마다 다르다.**
 
 | constraint | 강제 정도(대략) |
 |------------|----------------|
@@ -373,7 +373,7 @@ dbt build \
 
 증분 전략이나 표준 materialization으로 표현되지 않는 물리화 로직(예: 특수한 스냅샷, 외부 시스템 export)이 필요하면 **커스텀 materialization**을 직접 작성할 수 있다. `{% materialization name, adapter='...' %}` 블록으로 정의하며, dbt의 relation 생성·교체 로직을 손으로 짜는 일이다. 강력하지만 유지보수 부담이 크고, 대부분의 요구는 표준 전략 + hook + 매크로로 충분하다. 이 문서에서는 존재만 짚고 깊이는 다루지 않는다.
 
-## 정리: 무엇을 언제 쓰나
+## 문제별로 쓰는 도구
 
 | 문제 | 도구 |
 |------|------|
@@ -386,5 +386,5 @@ dbt build \
 | 스키마 무중단 전환 | model versions |
 | 변경분만 CI 빌드 | `state:modified+` + `defer` |
 
-고급 dbt의 공통 원리는 하나다: **매번 전체를 다시 하지 않으면서 정확성을 유지하기.** 증분 전략은 데이터 반영에서, contract는 스키마에서, `state`/`defer`는 실행 그래프에서 각각 그 원리를 구현한다. 셋 다 "생략의 조건"을 명시적으로 관리하는 도구이며, 그 조건을 틀리게 잡으면 조용한 데이터 손실로 돌아온다는 점도 공통이다.
+증분 전략과 `state`/`defer`는 매번 전체를 다시 처리하지 않기 위한 기능이다. 무엇을 생략할지 정하는 조건이 틀리면 에러 없이 데이터가 빠질 수 있으므로, 조건을 명시하고 결과를 확인해야 한다.
 {% endraw %}
