@@ -57,9 +57,6 @@ collections:
     event:
         output: true
         permalink: /:collection/:path/
-    portfolio:
-        output: true
-        permalink: /work/:path/
 
 # Comment Service
 disqus:

@@ -19,11 +19,11 @@ relations:
 * TOC
 {:toc}
 
-## 이 문서의 자리
+## 다루는 내용
 
-이 문서는 dbt의 실행 모델, `ref()`, materialization(view/table), 컴파일 개념을 전제로, **운영 가능한 dbt 프로젝트**를 만드는 여섯 축을 다룬다: 소스 선언, 테스트, 스냅샷, 시드, 증분 모델의 기초, 그리고 이 모든 것을 떠받치는 Jinja.
+dbt의 실행 모델, `ref()`, view/table materialization, 컴파일 개념은 알고 있다고 가정한다. 여기서는 dbt 프로젝트를 운영할 때 필요한 소스 선언, 테스트, 스냅샷, 시드, 증분 모델의 기초와 Jinja를 정리한다.
 
-증분 전략의 구체적 비교(append/merge/delete+insert/insert_overwrite), 매크로 심화, 모델 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/) 소관이다. 여기서는 무엇이고 왜 쓰는지만 다룬다.
+증분 전략의 비교(append, merge, delete+insert, insert_overwrite)와 매크로, 모델 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에 따로 정리했다.
 
 기준 버전은 dbt Core 1.x다. 어댑터(dbt-bigquery, dbt-snowflake 등)에 따라 세부 동작이 갈리는 지점은 그때그때 명시한다.
 

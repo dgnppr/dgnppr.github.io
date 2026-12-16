@@ -210,8 +210,7 @@ html.dark-mode div.highlight {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
-  border-top: 2.5px solid var(--color-brand);
-  border-radius: 0 0 10px 10px;
+  border-radius: 10px;
   padding: 2em 1.5em 1.5em;
   margin: 1.5em 0;
   overflow-x: auto;
@@ -265,6 +264,5 @@ html.dark-mode div.highlight {
 
 html.dark-mode .mermaid-diagram {
   border-color: var(--color-border-subtle);
-  border-top-color: var(--color-accent);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
 }

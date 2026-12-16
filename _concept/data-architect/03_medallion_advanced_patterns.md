@@ -20,11 +20,11 @@ confidence     : medium
 * TOC
 {:toc}
 
-> [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)은 *어느 레이어에 둘지* 판단하는 룰북이었고, 그 끝에서 패턴과 안티패턴을 표 두 장으로 요약하고 멈췄다. 이 글은 그 표의 각 행을 실행 가능한 SQL로 펼친다.
+> [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)에서는 변환을 어느 레이어에 둘지 정리했다. 이번에는 거기서 표로만 소개한 패턴과 안티패턴을 SQL 예제와 함께 살펴본다.
 
 규칙을 알아도 구현은 따로 익혀야 한다. "변하는 차원은 Silver"라는 룰을 알아도, `valid_from`/`valid_to` 행을 어떤 `MERGE`로 마감하는지 모르면 매번 새로 만들게 된다. 자주 쓰는 형태를 이름 붙여 정리해 두면 이런 수고를 줄일 수 있다.
 
-이 글은 두 부분으로 나뉜다. 앞의 다섯 패턴은 언제 어떻게 쓰는지를, 뒤의 다섯 안티패턴은 어떤 증상으로 알아볼 수 있는지를 다룬다. 예시 도메인은 여러 소스에서 주문이 들어오는 커머스 서비스 마켓온(marketeon)과 카드 결제다.
+패턴은 언제 어떻게 쓰는지를, 안티패턴은 어떤 증상으로 알아볼 수 있는지를 중심으로 설명한다. 예시는 여러 소스에서 주문이 들어오는 커머스 서비스 마켓온(marketeon)과 카드 결제다.
 
 <div class="callout-note">
 패턴은 레이어 규칙을 <strong>구현하는 방법</strong>이고, 안티패턴은 그 규칙을 <strong>어겼을 때의 모습</strong>이다.
@@ -34,7 +34,7 @@ confidence     : medium
 
 ## 실전 패턴: 반복해서 꺼내 쓰는 다섯 형태
 
-앞 글에서 한 줄로 요약했던 각 패턴을 SQL 템플릿으로 풀어 쓴다. 다섯 패턴의 요약은 다음과 같다.
+다섯 가지 패턴이 해결하는 문제는 다음과 같다.
 
 | 패턴 | 무엇을 해결 | 핵심 처방 |
 |------|-------------|-----------|
@@ -446,7 +446,7 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 ## 마무리
 
-이 글은 레이어 규칙을 실행 가능한 SQL로 구현했다. 어느 레이어에 무엇을 둘지에 대한 판단 기준은 [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)에서 다룬다.
+레이어를 나누는 기준은 [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)에 정리해 두었다.
 
 패턴과 안티패턴 다음 주제는 데이터 리니지와 거버넌스다. 데이터가 Bronze에서 Gold까지 어떤 변환을 거쳐 어디로 흘러갔는지 그 출처와 경로를 추적하고, 레이어를 넘나드는 흐름에 책임을 묶는 주제다.
 
@@ -454,6 +454,6 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 ## 참고
 
-- [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/): 레이어 경계 판단 룰북과 DQ 전략
+- [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/): 레이어를 나누는 기준과 데이터 품질 전략
 - Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — SCD Type 2와 Conformed Dimension
 - Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의와 WAP 패턴

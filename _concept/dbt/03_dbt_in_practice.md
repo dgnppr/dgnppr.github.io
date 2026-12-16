@@ -29,7 +29,7 @@ relations:
 - **환경 오염**: 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
 - **검증 부재**: PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
 
-이 글은 dbt Core 1.x를 실무에 얹을 때의 다섯 가지, 즉 프로젝트 구조, 환경 분리, CI/CD, 오케스트레이션, 문서화를 실제 트리와 설정으로 다룬다. state/defer의 내부 메커니즘과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서, 테스트·소스 정의 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다. 여기서는 "어떻게 배치하고 배포하는가"에 집중한다.
+그래서 dbt Core 1.x를 기준으로 프로젝트 구조, 환경 분리, CI/CD, 오케스트레이션, 문서화를 디렉터리 구조와 설정 예시로 정리했다. state/defer의 동작 방식과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)를, 테스트와 소스 정의는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)를 참고하면 된다.
 
 ## 레이어드 프로젝트 구조: staging / intermediate / marts
 

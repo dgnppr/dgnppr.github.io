@@ -32,7 +32,7 @@ relations:
 - 디스크·전송을 맡는 열 지향: Parquet, ORC
 - 메모리를 맡는 열 지향: Arrow
 
-이 글에서는 각 형식이 무엇을 최적화하려고 그런 물리 구조를 갖게 되었는지 알아볼 것이다. 앞 글에서 다룬 [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats)은 이 계층 위에 얹히는 메타데이터이므로, Iceberg 테이블 안에 실제로 놓이는 데이터 파일은 여기서 다루는 Parquet다.
+각 형식이 어떤 목적 때문에 지금의 물리 구조를 갖게 되었는지 살펴보려고 한다. [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats)은 이 파일들 위에 얹는 메타데이터이고, Iceberg 테이블에 실제로 저장되는 데이터 파일은 보통 Parquet다.
 
 <br><br><br>
 

@@ -20,9 +20,9 @@ relations:
 * TOC
 {:toc}
 
-## 이 문서의 위치
+## 다루는 내용
 
-dbt의 기본기(`ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초)는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 문제가 자주 생기는 부분**을 다룬다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
+`ref`와 `source`, materialization, 증분 모델의 기초는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 여기서는 모델이 많아지고 데이터가 커졌을 때 자주 문제가 되는 증분 전략, 매크로와 패키지, 스키마 계약(contract), `state`/`defer`를 살펴본다. CI/CD와 배포는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)에 정리했다.
 
 기준은 dbt Core 1.x다. 증분 전략과 제약(constraint)은 어댑터마다 지원 범위가 다르므로, 각 절에서 어댑터를 명시한다.
 
