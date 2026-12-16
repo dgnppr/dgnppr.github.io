@@ -1,8 +1,8 @@
 /* 테마 토글: 다른 헤더 아이콘과 같은 .header-search-toggle 스타일을 공유 */
 .theme-toggle .theme-icon { display: block; }
-.theme-toggle .theme-icon--sun { display: none; }
-html.dark-mode .theme-toggle .theme-icon--sun { display: block; }
-html.dark-mode .theme-toggle .theme-icon--moon { display: none; }
+.theme-toggle .theme-icon--moon { display: none; }
+html.dark-mode .theme-toggle .theme-icon--moon { display: block; }
+html.dark-mode .theme-toggle .theme-icon--sun { display: none; }
 
 html.dark-mode .progress-bar {
     background-color: var(--color-accent);
