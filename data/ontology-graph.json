@@ -996,51 +996,6 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.3
     },
-    "tool/cloud/01_gcp_iam_for_new_to_cloud_org": {
-      "id": "tool/cloud/01_gcp_iam_for_new_to_cloud_org",
-      "type": "tool",
-      "title": "클라우드가 처음인 조직에서 GCP IAM 잘 관리하기",
-      "path": "_tool/cloud/01_gcp_iam_for_new_to_cloud_org.md",
-      "status": "complete",
-      "tags": [
-        "cloud",
-        "gcp",
-        "iam",
-        "governance",
-        "least-privilege"
-      ],
-      "date": "2026-07-01",
-      "confidence": "high",
-      "mentioned_terms": [
-        "Owner",
-        "Editor",
-        "prod",
-        "nonprod",
-        "gcp-prod-viewers@",
-        "gcp-billing-admins@",
-        "gcp-shop-developers@",
-        "roles/owner",
-        "roles/editor",
-        "roles/viewer",
-        "| 기본 SA에",
-        "editor",
-        "아는 것과 별개의 문제",
-        "순서와 성숙도별 도입 경로",
-        "순서와 소유권 부재",
-        "custom role은 Run 단계로 미룬다",
-        "실수해도 막히도록",
-        "최고 권한은",
-        "못 한다",
-        "Crawl",
-        "Walk",
-        "Run"
-      ],
-      "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.85,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.15
-    },
     "tool/cloud/03_how_to_use_terraform": {
       "id": "tool/cloud/03_how_to_use_terraform",
       "type": "tool",
@@ -1282,16 +1237,6 @@
     {
       "from": "insight/essay/08_how_to_plan_a_dashboard",
       "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "tool/cloud/01_gcp_iam_for_new_to_cloud_org",
-      "to": "concept/cloud/01_how_to_operate_iam_well",
-      "type": "references"
-    },
-    {
-      "from": "tool/cloud/01_gcp_iam_for_new_to_cloud_org",
-      "to": "concept/cloud/02_authenticate_gcp_without_service_accounts",
       "type": "references"
     },
     {
