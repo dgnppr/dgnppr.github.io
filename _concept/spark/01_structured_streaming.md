@@ -19,7 +19,7 @@ relations:
 * TOC
 {:toc}
 
-## 문제 정의 — 배치의 지연은 실행 주기와 같다
+## 문제 정의: 배치의 지연은 실행 주기와 같다
 
 매출 마트를 만드는 잡이 하루 한 번 도는 배치라고 하자. 이 구조에서 데이터의 최대 지연(freshness lag)은 배치 주기와 같다. 하루 한 번 실행하면 최신 주문이 마트에 반영되기까지 최대 24시간이 걸린다.
 
@@ -94,15 +94,15 @@ agg.writeStream.format("console").start()
 </div>
 </div>
 
-`groupBy("tier").agg(F.sum("amount"))` 부분은 글자 그대로 동일하다. 이것이 Structured Streaming의 설계 목표다 — 배치에서 검증한 로직을 그대로 스트림에 올린다.
+`groupBy("tier").agg(F.sum("amount"))` 부분은 글자 그대로 동일하다. 이것이 Structured Streaming의 설계 목표다. 배치에서 검증한 로직을 그대로 스트림에 올린다.
 
 <div class="callout-note">
-"무한 테이블"은 비유가 아니라 실행 모델 그 자체다. 엔진은 도착한 데이터를 <strong>입력 테이블에 append된 새 행</strong>으로 취급하고, 사용자 쿼리를 그 위에 반복 적용해 <strong>Result Table</strong>을 유지한다. 다음 절의 상태(state)는 이 Result Table을 매번 처음부터 다시 만들지 않기 위한 장치다.
+"무한 테이블"은 실행 모델을 그대로 설명한 표현이다. 엔진은 도착한 데이터를 <strong>입력 테이블에 append된 새 행</strong>으로 취급하고, 사용자 쿼리를 그 위에 반복 적용해 <strong>Result Table</strong>을 유지한다. 다음 절의 상태(state)는 이 Result Table을 매번 처음부터 다시 만들지 않기 위한 장치다.
 </div>
 
 ---
 
-## 2. 증분 실행 — 상태(state)를 기억한다
+## 2. 증분 실행: 상태(state)를 기억한다
 
 문제 정의의 안티패턴이 실패한 이유는 매번 전체를 재계산했기 때문이다. Structured Streaming은 그러지 않는다. 이전 트리거까지의 **중간 집계 결과를 상태 저장소(state store)에 보관**하고, 새 트리거에서는 새로 도착한 데이터만 그 상태에 반영한다.
 
@@ -129,7 +129,7 @@ graph LR
   AGG -.->|상태 갱신| ST
 ```
 
-이것이 배치 루프와의 결정적 차이다. 비용이 **전체 데이터 크기**가 아니라 **트리거당 새 데이터 크기 + 상태 크기**에 비례한다.
+배치 루프와 다른 점은 비용이 **전체 데이터 크기**가 아니라 **트리거당 새 데이터 크기 + 상태 크기**에 비례한다는 것이다.
 
 증분 갱신이 성립하려면 집계가 부분 결과를 결합(combine)하는 형태로 표현돼야 한다. `sum`·`count`·`min`·`max`·`avg`는 "기존 상태 + 새 배치의 부분 집계"로 정확히 합쳐지므로 증분화가 자명하다. 반면 정확한 distinct 개수(중복 제거 카운트)나 중앙값(median)처럼 전체 데이터를 봐야 계산되는 연산은 이 형태로 결합되지 않는다. Structured Streaming은 이런 연산을 근사 알고리즘(`approx_count_distinct` 등)으로 제공하거나, 상태에 원소 전체를 쌓는 무거운 방식으로만 지원한다. 스트리밍에서 어떤 집계가 싼지는 그 집계가 결합 가능한지에 달렸다.
 
@@ -137,7 +137,7 @@ graph LR
 
 ---
 
-## 3. Output Mode — 무엇을 내보낼 것인가
+## 3. Output Mode: 무엇을 내보낼 것인가
 
 매 트리거마다 Result Table이 갱신된다. 그 결과를 sink(콘솔·Kafka·파일 등)로 **어떻게** 내보낼지가 output mode다. 세 가지가 있고, 쿼리 종류에 따라 사용 가능한 것이 다르다.
 
@@ -169,12 +169,12 @@ small_agg.writeStream.outputMode("complete")...
 
 ---
 
-## 4. Event Time과 Processing Time — 언제를 기준으로 집계하나
+## 4. Event Time과 Processing Time: 언제를 기준으로 집계하나
 
 실시간 집계에서 가장 많은 오해가 "시간"의 정의다. 두 시간이 있다.
 
-- **Event time** — 이벤트가 실제로 발생한 시각. 주문이 생성된 시각. 데이터 안에 컬럼으로 들어 있다.
-- **Processing time** — Spark가 그 이벤트를 처리한 시각. 도착·연산 시점.
+- **Event time**: 이벤트가 실제로 발생한 시각. 주문이 생성된 시각. 데이터 안에 컬럼으로 들어 있다.
+- **Processing time**: Spark가 그 이벤트를 처리한 시각. 도착·연산 시점.
 
 둘은 다르다. 모바일 앱이 오프라인이었다가 복구되면, 09:00에 발생한 주문(event time)이 09:40에 도착(processing time)할 수 있다. 네트워크 지연, 재시도, Kafka 적체로 이런 지각(late) 데이터는 상시 발생한다.
 
@@ -195,7 +195,7 @@ agg = (
 
 ---
 
-## 5. Watermark — 상태를 언제 버릴지 정한다
+## 5. Watermark: 상태를 언제 버릴지 정한다
 
 워터마크는 한 줄로 정의된다. **"이 시각보다 오래된 지각 데이터는 더 이상 기다리지 않는다"는 임계선.**
 
@@ -229,12 +229,12 @@ graph LR
 트레이드오프가 명확하다. 허용 한도를 늘리면(예: 1시간) 더 늦은 지각 데이터도 받지만 상태가 커지고 결과 확정이 늦어진다. 줄이면 상태가 작고 결과가 빨리 나오지만 그만큼 지각 데이터를 더 버린다. 정답은 데이터의 실제 지연 분포에 달렸다.
 
 <div class="callout-warning">
-워터마크 없이 event time 윈도우를 <code>append</code>로 집계하면 쿼리가 시작되지 않거나(엔진이 확정 시점을 모름), <code>complete</code>로만 동작하며 상태가 계속 증가한다. <strong>event time 윈도우 집계 + append</strong>에는 워터마크가 사실상 필수다. 또한 워터마크로 버려진 지각 데이터는 <strong>조용히 사라진다</strong> — 얼마나 버려지는지 별도로 모니터링해야 한다.
+워터마크 없이 event time 윈도우를 <code>append</code>로 집계하면 쿼리가 시작되지 않거나(엔진이 확정 시점을 모름), <code>complete</code>로만 동작하며 상태가 계속 증가한다. <strong>event time 윈도우 집계 + append</strong>에는 워터마크가 사실상 필수다. 또한 워터마크로 버려진 지각 데이터는 <strong>에러 없이 사라지므로</strong> 얼마나 버려지는지 별도로 모니터링해야 한다.
 </div>
 
 ---
 
-## 6. 실전 예제 — Kafka 주문 스트림의 5분 윈도우 매출
+## 6. 실전 예제: Kafka 주문 스트림의 5분 윈도우 매출
 
 앞 절들을 하나로 합친다. Kafka 프로듀서가 `orders` 토픽에 발행한 주문 이벤트를, Spark가 컨슈머로 받아 등급·5분 윈도우별 매출을 실시간 집계한다.
 
@@ -308,14 +308,14 @@ query.awaitTermination()
 
 ---
 
-## 7. Checkpoint — 장애가 나도 정확히 한 번
+## 7. Checkpoint: 장애가 나도 정확히 한 번
 
 스트리밍 잡은 며칠·몇 주씩 돈다. 그 사이 익스큐터가 죽고, 드라이버가 재시작되고, 배포로 잡이 내려간다. 재시작했을 때 두 가지가 보장돼야 한다. (1) 어디까지 읽었는지 알아야 하고(중복·누락 방지), (2) 지금까지의 집계 상태를 잃지 않아야 한다.
 
 `checkpointLocation`이 이 둘을 저장한다.
 
-- **offset 로그(WAL)** — 각 트리거에서 소스의 어디까지 처리했는지(Kafka라면 토픽·파티션별 offset)를 쓰기 전에 먼저 기록한다.
-- **state store 스냅샷** — §2의 집계 상태를 주기적으로 체크포인트에 저장한다.
+- **offset 로그(WAL)**: 각 트리거에서 소스의 어디까지 처리했는지(Kafka라면 토픽·파티션별 offset)를 쓰기 전에 먼저 기록한다.
+- **state store 스냅샷**: §2의 집계 상태를 주기적으로 체크포인트에 저장한다.
 
 재시작하면 엔진은 checkpoint에서 마지막 offset과 상태를 복원해, 죽은 지점의 트리거부터 다시 시작한다.
 
@@ -331,17 +331,17 @@ graph LR
 
 **exactly-once는 스트리밍 엔진 혼자 보장하지 못한다.** 정확히는 Spark가 보장하는 것은 소스 offset과 상태를 원자적으로 커밋하는 것까지이고, 최종 결과가 한 번만 반영되려면 소스와 sink의 성질이 맞아야 한다. end-to-end exactly-once에는 세 조건이 함께 필요하다.
 
-1. **재생 가능한 소스(replayable source)** — 재시작 후 같은 데이터를 다시 읽을 수 있어야 한다. Kafka는 offset으로 재생 가능하다. 소켓 소스는 불가능하다.
-2. **checkpoint** — 어디까지 처리했는지 기록.
-3. **멱등(idempotent) 또는 트랜잭션 sink** — 재처리 시 같은 결과를 두 번 써도 중복되지 않아야 한다. 파일 sink(트랜잭션 커밋)나 upsert 가능한 저장소가 여기 해당한다.
+1. **재생 가능한 소스(replayable source)**: 재시작 후 같은 데이터를 다시 읽을 수 있어야 한다. Kafka는 offset으로 재생 가능하다. 소켓 소스는 불가능하다.
+2. **checkpoint**: 어디까지 처리했는지 기록.
+3. **멱등(idempotent) 또는 트랜잭션 sink**: 재처리 시 같은 결과를 두 번 써도 중복되지 않아야 한다. 파일 sink(트랜잭션 커밋)나 upsert 가능한 저장소가 여기 해당한다.
 
 <div class="callout-note">
-Kafka는 offset을 소스 쪽에 커밋하지 않고 <strong>Spark의 checkpoint에</strong> 기록한다. 따라서 checkpoint 경로를 지우거나 바꾸면 잡은 자신이 어디까지 읽었는지 잊고 <code>startingOffsets</code> 기준으로 다시 시작한다 — 재처리 또는 누락의 흔한 원인이다. checkpoint 경로는 잡의 정체성이므로 함부로 바꾸지 않는다.
+Kafka는 offset을 소스 쪽에 커밋하지 않고 <strong>Spark의 checkpoint에</strong> 기록한다. 따라서 checkpoint 경로를 지우거나 바꾸면 잡은 자신이 어디까지 읽었는지 잊고 <code>startingOffsets</code> 기준으로 다시 시작한다. 재처리 또는 누락의 흔한 원인이다. checkpoint 경로는 잡의 정체성이므로 함부로 바꾸지 않는다.
 </div>
 
 ---
 
-## 8. Trigger — 얼마나 자주 처리하나
+## 8. Trigger: 얼마나 자주 처리하나
 
 trigger는 마이크로배치를 얼마나 자주 돌릴지 정한다.
 
@@ -357,7 +357,7 @@ trigger는 마이크로배치를 얼마나 자주 돌릴지 정한다.
 `availableNow`는 유용한 중간 지점이다. 스트리밍 코드를 그대로 두고, 크론으로 하루 몇 번 실행해 "그동안 밀린 것만 처리하고 종료"하게 한다. 상시 클러스터를 띄우는 비용 없이 checkpoint 기반 증분 처리의 이점(전체 재스캔 회피)만 취한다.
 
 <div class="callout-tip">
-"실시간"이 항상 필요한 건 아니다. 대시보드가 분 단위면 <code>processingTime</code> 30초~1분으로 충분하고, 시간 단위면 <code>availableNow</code>를 크론으로 돌리는 편이 상시 클러스터보다 훨씬 싸다. 초 단위 미만 지연이 실제로 필요할 때만 지연을 낮춰라 — 지연을 낮출수록 트리거당 오버헤드 비중이 커진다.
+"실시간"이 항상 필요한 건 아니다. 대시보드가 분 단위면 <code>processingTime</code> 30초~1분으로 충분하고, 시간 단위면 <code>availableNow</code>를 크론으로 돌리는 편이 상시 클러스터보다 훨씬 싸다. 초 단위 미만 지연이 실제로 필요할 때만 지연을 낮춘다. 지연을 낮출수록 트리거당 오버헤드 비중이 커진다.
 </div>
 
 ---
@@ -366,11 +366,11 @@ trigger는 마이크로배치를 얼마나 자주 돌릴지 정한다.
 
 Structured Streaming의 실패는 대부분 상태 관리에서 온다.
 
-- **상태 무한 증가** — 워터마크 없는 event time 집계, 또는 카디널리티가 계속 늘어나는 키(예: `order_id`별 집계)로 그룹화하면 상태가 끝없이 자란다. 결국 익스큐터 메모리를 넘겨 잡이 죽는다. 집계 키는 유한 카디널리티여야 하고, 시간 축 집계에는 워터마크를 건다.
-- **큰 상태와 GC** — 상태가 커지면 기본 state store(JVM 힙 기반)가 GC 압박을 받는다. Spark 3.2+의 **RocksDB state store**(`spark.sql.streaming.stateStore.providerClass`)로 상태를 off-heap/디스크로 내려 큰 상태를 감당한다.
-- **작은 파일 폭증** — 파일 sink로 30초마다 쓰면 하루에 파일 수천 개가 생긴다. 배치 §5와 같은 작은 파일 문제다. 트리거 주기를 늘리거나, 주기적 컴팩션 또는 Iceberg·Delta 같은 테이블 포맷으로 관리한다.
-- **stream-stream 조인의 상태** — 두 스트림을 조인하려면 양쪽 모두 워터마크와 시간 조건이 필요하다. 없으면 엔진이 매칭을 언제 포기할지 몰라 양쪽 상태를 무한히 들고 있는다.
-- **checkpoint 스키마 변경** — 집계 키나 상태 구조를 바꾸고 같은 checkpoint로 재시작하면 상태 복원이 실패한다. 상태 스키마를 바꾸는 배포는 checkpoint 마이그레이션 또는 재시작 전략이 필요하다.
+- **상태 무한 증가**: 워터마크 없는 event time 집계, 또는 카디널리티가 계속 늘어나는 키(예: `order_id`별 집계)로 그룹화하면 상태가 끝없이 자란다. 결국 익스큐터 메모리를 넘겨 잡이 죽는다. 집계 키는 유한 카디널리티여야 하고, 시간 축 집계에는 워터마크를 건다.
+- **큰 상태와 GC**: 상태가 커지면 기본 state store(JVM 힙 기반)가 GC 압박을 받는다. Spark 3.2+의 **RocksDB state store**(`spark.sql.streaming.stateStore.providerClass`)로 상태를 off-heap/디스크로 내려 큰 상태를 감당한다.
+- **작은 파일 폭증**: 파일 sink로 30초마다 쓰면 하루에 파일 수천 개가 생긴다. 배치 §5와 같은 작은 파일 문제다. 트리거 주기를 늘리거나, 주기적 컴팩션 또는 Iceberg·Delta 같은 테이블 포맷으로 관리한다.
+- **stream-stream 조인의 상태**: 두 스트림을 조인하려면 양쪽 모두 워터마크와 시간 조건이 필요하다. 없으면 엔진이 매칭을 언제 포기할지 몰라 양쪽 상태를 무한히 들고 있는다.
+- **checkpoint 스키마 변경**: 집계 키나 상태 구조를 바꾸고 같은 checkpoint로 재시작하면 상태 복원이 실패한다. 상태 스키마를 바꾸는 배포는 checkpoint 마이그레이션 또는 재시작 전략이 필요하다.
 
 가장 중요한 한계는 **애초에 스트리밍이 필요한지**다.
 
@@ -382,7 +382,7 @@ Structured Streaming의 실패는 대부분 상태 관리에서 온다.
 
 ## 정리
 
-Structured Streaming은 "스트림 = 무한 테이블"이라는 한 가지 추상화 위에 서 있다. 그 덕에 배치에서 검증한 DataFrame 로직을 문법 변경 거의 없이 스트림에 올린다. 배치와 다른 부분은 문법이 아니라, API 뒤에서 엔진이 관리하는 것들이다.
+Structured Streaming은 "스트림 = 무한 테이블"이라는 한 가지 추상화 위에 서 있다. 그 덕에 배치에서 검증한 DataFrame 로직을 문법 변경 거의 없이 스트림에 올린다. 배치와 다른 부분은 API 뒤에서 엔진이 관리하는 것들이다.
 
 | 보이는 API | 실제로 엔진이 하는 일 |
 |---|---|
@@ -400,5 +400,5 @@ Structured Streaming은 "스트림 = 무한 테이블"이라는 한 가지 추�
 
 ## 참고
 
-- Apache Spark, [*Structured Streaming Programming Guide*](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html) — 무한 테이블 모델·output mode·워터마크·state store 공식 문서
-- Apache Spark, [*Structured Streaming + Kafka Integration Guide*](https://spark.apache.org/docs/latest/structured-streaming-kafka-integration.html) — §6의 Kafka 소스·offset·`maxOffsetsPerTrigger`
+- Apache Spark, [*Structured Streaming Programming Guide*](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html): 무한 테이블 모델·output mode·워터마크·state store 공식 문서
+- Apache Spark, [*Structured Streaming + Kafka Integration Guide*](https://spark.apache.org/docs/latest/structured-streaming-kafka-integration.html): §6의 Kafka 소스·offset·`maxOffsetsPerTrigger`

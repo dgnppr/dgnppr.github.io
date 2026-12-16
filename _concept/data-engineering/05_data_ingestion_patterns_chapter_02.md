@@ -61,7 +61,7 @@ flowchart LR
 
 그림은 패턴을 조합한 설계 예시다. 저장소에 위 전체 흐름이 하나의 파이프라인으로 구현되어 있다는 뜻은 아니다.
 
-## 2. Full Load — 전체 교체의 핵심은 입력의 완전성
+## 2. Full Load: 전체 교체의 핵심은 입력의 완전성
 
 ### JSON을 Delta 스냅샷으로 바꾸기
 
@@ -135,7 +135,7 @@ DROP TABLE IF EXISTS {{ table_name }};
 
 운영 설계로 확장한다면 실행별 새 테이블에 적재하고, 품질 검증을 통과한 뒤 뷰를 전환하고, 사용하지 않는 이전 테이블은 나중에 정리하는 순서를 고려할 수 있다. 이는 원본 구현에 없는 개선 방향이다.
 
-## 3. Incremental Load — 처리 범위와 재실행 단위를 맞춘다
+## 3. Incremental Load: 처리 범위와 재실행 단위를 맞춘다
 
 ### 증분 적재에서도 overwrite를 사용할 수 있다
 
@@ -186,7 +186,7 @@ next_partition_sensor = FileSensor(
 
 Spark 작업 제출 뒤에는 `SparkKubernetesSensor`로 실행 결과를 확인한다. `reschedule`은 확인 사이에 워커 슬롯을 반환하도록 하는 설정이다. 제출 성공과 실제 작업 완료를 구분하는 구조이지, 제출 이후 결과 확인을 생략하는 구조가 아니다.
 
-### Debezium CDC — 변경을 받는 것과 현재 상태를 만드는 것은 다르다
+### Debezium CDC: 변경을 받는 것과 현재 상태를 만드는 것은 다르다
 
 이 예제의 경로는 PostgreSQL → Debezium/Kafka Connect → Kafka → Spark 집계다. [초기화 SQL](https://github.com/bartosz25/data-engineering-design-patterns-book/blob/master/chapter-02/02-incremental-load/02-change-data-capture-debezium/python/docker/init.sql)은 `visits` 테이블에 복합 기본키 `(visit_id, event_time)`와 `REPLICA IDENTITY FULL`을 지정한다. 후자는 UPDATE·DELETE의 이전 행 정보를 제공하는 범위와 관련이 있으며 WAL 부담도 고려해야 한다. [Debezium PostgreSQL 문서](https://debezium.io/documentation/reference/stable/connectors/postgresql.html)
 
@@ -212,7 +212,7 @@ aggregated_counter = new_visits.withWatermark('event_time', '10 seconds').groupB
 
 보조 파일 [visits_to_insert.sql](https://github.com/bartosz25/data-engineering-design-patterns-book/blob/master/chapter-02/02-incremental-load/02-change-data-capture-debezium/python/docker/visits_to_insert.sql)은 초기화 대상인 `visits`와 달리 `events`를 참조하고 `#` 주석을 사용한다. PostgreSQL용 실행 파일로 그대로 사용하기 전에 테이블명과 주석 문법을 확인해야 한다.
 
-### Delta CDF — 파일 목록 대신 커밋의 변경을 읽는다
+### Delta CDF: 파일 목록 대신 커밋의 변경을 읽는다
 
 [events_table_streaming_reader.py](https://github.com/bartosz25/data-engineering-design-patterns-book/blob/master/chapter-02/02-incremental-load/02-change-data-capture-delta-lake-change-data-feed/python/events_table_streaming_reader.py)는 신규 테이블의 CDF 활성화 기본값을 설정하고, 테이블을 채우는 스레드와 읽는 스트림을 실행한다.
 
@@ -234,7 +234,7 @@ CDF는 `_change_type`, `_commit_version`, `_commit_timestamp`로 변경 종류�
 
 또한 생성 코드의 `saveAsTable('events', overwrite=True)`에서 `overwrite=True`는 저장 옵션으로 전달되며, `.mode('overwrite')`로 모드를 지정하는 것과 다르다. 기본 모드에서는 기존 테이블이 있으면 오류가 발생할 수 있고, 생산자 스레드가 `lock.release()` 전에 실패하면 메인 스레드가 계속 대기할 수 있다. CDF 읽기 API와 데모의 초기화·재실행 처리를 구분해서 공부해야 한다. [PySpark saveAsTable API](https://spark.apache.org/docs/3.5.0/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.saveAsTable.html)
 
-## 4. Replication — 무엇을 그대로 유지할지 먼저 정한다
+## 4. Replication: 무엇을 그대로 유지할지 먼저 정한다
 
 ### 텍스트 복제는 JSON 재해석을 피한다
 
@@ -286,7 +286,7 @@ devices_trunc_full_name = input_delta_dataset.withColumn(
 
 또한 결과 저장에 `mode`가 없으므로 기존 출력 경로가 있는 상태에서 다시 실행할 때의 정책을 확인해야 한다. 최초 생성과 반복 동기화는 다른 요구사항이다. 컬럼 제거 규칙도 원천에 새 민감 컬럼이 추가되면 자동으로 차단하지 못하므로, 배포용 데이터셋에는 허용 컬럼을 명시하는 방식을 검토할 수 있다.
 
-## 5. Compaction — Kafka와 Delta에서 줄이는 대상이 다르다
+## 5. Compaction: Kafka와 Delta에서 줄이는 대상이 다르다
 
 | 비교 | Kafka log compaction | Delta 파일 compaction |
 |---|---|---|
@@ -323,7 +323,7 @@ devices_table.optimize().executeCompaction()
 
 원본 README에는 실습을 위해 시스템 날짜를 바꾸는 방법이 있지만, 이 글에서는 실행 절차로 채택하지 않는다. 학습의 핵심은 시간 변경이 아니라 **논리적인 파일 교체와 물리적인 파일 삭제의 분리**다. 실제 보존 기간은 가장 오래 걸리는 읽기·쓰기, 소비자 지연, 필요한 복구 기간을 함께 고려해 정해야 한다.
 
-## 6. Data Readiness — 파일 존재를 완료 계약으로 바꾸기
+## 6. Data Readiness: 파일 존재를 완료 계약으로 바꾸기
 
 [dataset_creator.py](https://github.com/bartosz25/data-engineering-design-patterns-book/blob/master/chapter-02/05-data-readiness/01-readiness-marker-apache-airflow/dags/dataset_creator.py)는 데이터를 생성한 다음 빈 `COMPLETED` 파일을 쓴다.
 
@@ -359,7 +359,7 @@ delete_dataset() >> generate_dataset() >> create_readiness_file()
 
 **코드에서 얻는 인사이트:** 완료 신호에는 범위가 있어야 한다. 어느 배치의 어떤 경로가 준비되었는지 특정하지 못하면, 신호가 있어도 잘못된 세대의 데이터를 읽을 수 있다.
 
-## 7. Event-driven — 실행을 시작하는 신호와 중복 방지는 별개다
+## 7. Event-driven: 실행을 시작하는 신호와 중복 방지는 별개다
 
 [이벤트 예제](https://github.com/bartosz25/data-engineering-design-patterns-book/blob/master/chapter-02/06-event-driven/01-external-trigger-lambda-airflow/README.md)는 LocalStack으로 S3와 Lambda를 모사한다. 객체 업로드 알림을 받은 Lambda가 Airflow REST API를 호출한다.
 
@@ -418,7 +418,7 @@ shutil.copyfile(
 
 ## 9. 직접 확인하는 학습 실험
 
-### 실험 A — 같은 배치를 두 번 받으면 어떻게 달라질까?
+### 실험 A: 같은 배치를 두 번 받으면 어떻게 달라질까?
 
 다음은 **원본에 없는 설명용 모델**이다. 외부 패키지 없이 Python 3에서 실행할 수 있다. 저장소나 분산 시스템의 트랜잭션을 모사하지는 않으며, 쓰기 범위에 따른 최종 상태의 차이만 확인한다.
 
@@ -459,7 +459,7 @@ full_replace idempotent: True result: {'2026-09-14': ['a', 'b']}
 
 여기서 `full_replace`는 멱등적이지만 이전 날짜를 잃는다. **멱등적이라는 성질만으로 올바른 적재라고 판단할 수 없다.** 의도한 처리 범위와 결과의 완전성까지 맞아야 한다. 반대로 파티션 교체도 입력 배치가 실행 사이에 바뀌거나 두 작업이 동시에 쓰면 위 실험과 조건이 달라진다.
 
-### 실험 B — Delta overwrite 전후를 숫자로 비교하기
+### 실험 B: Delta overwrite 전후를 숫자로 비교하기
 
 이 실험은 원본 Full Load 예제를 준비한 뒤 수행하는 후속 실습이다. 해당 폴더의 `requirements.txt`는 `pyspark==3.5.0`, `delta-spark==3.0.0`을 지정한다. 원본 README에 따라 데이터 생성과 Spark 환경을 준비하고, `load_json_data.py`로 첫 적재를 마친 상태를 전제로 한다.
 
@@ -491,7 +491,7 @@ spark_session.read.format("delta").option("versionAsOf", 0).load(path).show()
 
 원본 Spark/Delta 실습은 이번 글 작성 과정에서 실행하지 않았다. 위 결과는 코드에서 예상한 관찰점이며, 이전 버전의 파일이 남아 있어야 과거 조회가 가능하다.
 
-### 실험 C — 도구를 바꾸지 않고 실패 조건을 바꾸기
+### 실험 C: 도구를 바꾸지 않고 실패 조건을 바꾸기
 
 아래 표의 입력을 원본 코드에 대입하고, 먼저 결과를 예측한 뒤 해당 줄을 찾아보자. 모두 실제 장애 실험 결과가 아닌 코드 독해 문제다.
 

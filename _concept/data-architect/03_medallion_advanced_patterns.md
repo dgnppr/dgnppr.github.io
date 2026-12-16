@@ -148,7 +148,7 @@ JOIN `proj.silver.dim_customer` d
 
 ### Late-Arriving Data: 파티션 재처리 없이 늦은 이벤트 흡수
 
-`event_at`은 이틀 전인데 `_ingested_at`은 오늘인 이벤트가 있다. POS 오프라인 단말이 네트워크 복구 후 밀린 거래를 한꺼번에 올리는 경우다. 이미 닫힌 과거 파티션을 통째로 다시 만들면 비용이 폭발하고, 오늘 파티션에만 넣으면 그제 GMV가 영구히 누락된다. 답은 `event_at`이 가리키는 파티션만 골라 `MERGE`로 갱신하는 것이다.
+`event_at`은 이틀 전인데 `_ingested_at`은 오늘인 이벤트가 있다. POS 오프라인 단말이 네트워크 복구 후 밀린 거래를 한꺼번에 올리는 경우다. 이미 닫힌 과거 파티션을 통째로 다시 만들면 비용이 폭발하고, 오늘 파티션에만 넣으면 그제 GMV가 영구히 누락된다. 이때는 `event_at`이 가리키는 파티션만 골라 `MERGE`로 갱신한다.
 
 나쁜 쪽은 적재일 기준으로 오늘 파티션에만 적재한다. 늦게 온 이벤트의 매출은 발생일에 잡히지 않는다.
 
@@ -279,7 +279,7 @@ GROUP BY dt;
 
 다섯 중 앞의 셋은 *흐름*이 깨지는 형태(시간·스키마·재적재)이고, 뒤의 둘은 *Gold 구조*가 무너지는 형태다. Fan-out과 Cannibalism은 자주 혼동되므로 마지막에 따로 비교한다. 각 항목은 증상 → 나쁜 SQL → 좋은 SQL → 한 줄 처방으로 읽는다.
 
-### Timestamp Trap — _ingested_at vs event_at 혼용
+### Timestamp Trap: _ingested_at vs event_at 혼용
 
 어제 매출이 자정 직후 갑자기 줄었다가 다음 날 채워지는 현상이 반복된다. 집계 날짜가 실제 거래일이 아니라 적재일을 가리키고 있기 때문이다. 자정을 넘겨 적재된 어제 거래가 오늘 매출로 새는 것이다.
 
@@ -299,9 +299,9 @@ GROUP BY dt;
 
 따라서 비즈니스 지표는 사건 발생 시각을 기준으로 집계한다.
 
-### Schema Evolution Blindness: 변경이 NULL로 조용히 흘러듦
+### Schema Evolution Blindness: 변경이 NULL로 흘러듦
 
-신규 상태 코드나 컬럼이 들어와도 알람이 없다. 어느 날 지표가 슬그머니 틀어져 있고, 원인을 찾으면 며칠 전부터 미지 코드가 `ELSE NULL`로 조용히 흐르고 있었다. 마켓온에서 ERP 업그레이드 후 새 상태 코드 `'CM'`이 들어오는 경우가 여기에 해당한다.
+신규 상태 코드나 컬럼이 들어와도 알람이 없다. 어느 날 지표가 틀어져 있고, 원인을 찾으면 며칠 전부터 미지 코드가 `ELSE NULL`로 흐르고 있었다. 마켓온에서 ERP 업그레이드 후 새 상태 코드 `'CM'`이 들어오는 경우가 여기에 해당한다.
 
 ```sql
 -- ✗ 미지 코드가 NULL로 흘러도 무알람
@@ -353,7 +353,7 @@ WHEN NOT MATCHED THEN
   VALUES (S.order_id, S.amount, S.event_at);
 ```
 
-백필은 멱등성의 예외가 아니라 가장 위험한 케이스다. 평소 증분 적재는 새 데이터만 다루지만, 백필은 이미 적재된 과거 구간을 다시 건드리므로 멱등하지 않으면 곧장 중복이 된다.
+백필은 멱등성이 특히 중요한 작업이다. 평소 증분 적재는 새 데이터만 다루지만, 백필은 이미 적재된 과거 구간을 다시 건드리므로 멱등하지 않으면 곧장 중복이 된다.
 
 그래서 모든 재적재는 멱등하게 작성한다.
 
@@ -434,7 +434,7 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 - [ ] 비즈니스 지표가 `_ingested_at`으로 집계되고 있지 않은가? (지표는 `event_at`/`completed_at`으로)
 - [ ] 미지 코드 유입에 알람이 있는가? (미분류 비율 임계를 ASSERT로 막는다)
-- [ ] 백필이 `INSERT`가 아니라 `MERGE`인가? (백필은 멱등성이 가장 먼저 깨지는 자리)
+- [ ] 백필이 `INSERT`가 아니라 `MERGE`인가? (백필은 멱등성이 깨지기 쉬운 작업)
 - [ ] 마트 신설 전 metric 확인 게이트가 있는가? (조립은 허용, 재정의는 금지)
 - [ ] 같은 지표가 두 곳에 다르게 정의돼 있지 않은가? (이름이 같으면 정의도 하나여야 한다)
 
@@ -454,6 +454,6 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 ## 참고
 
-- [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/) — 레이어 경계 판단 룰북과 DQ 전략
+- [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/): 레이어 경계 판단 룰북과 DQ 전략
 - Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — SCD Type 2와 Conformed Dimension
 - Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의와 WAP 패턴

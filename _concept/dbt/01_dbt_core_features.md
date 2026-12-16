@@ -27,7 +27,7 @@ relations:
 
 기준 버전은 dbt Core 1.x다. 어댑터(dbt-bigquery, dbt-snowflake 등)에 따라 세부 동작이 갈리는 지점은 그때그때 명시한다.
 
-## source() — 원천 테이블을 프로젝트 안으로 선언한다
+## source(): 원천 테이블을 프로젝트 안으로 선언한다
 
 `ref()`는 dbt가 만든 모델을 가리킨다. 하지만 파이프라인의 맨 앞에는 dbt가 만들지 않은 테이블이 있다. Fivetran이 적재한 raw 스키마, 이벤트 로그, 외부 시스템이 밀어넣은 테이블. 이걸 모델 SQL에 `raw.public.orders`처럼 하드코딩하면 두 가지를 잃는다: **계보(lineage) 추적**과 **한 곳에서 이름을 바꿀 능력**.
 
@@ -63,7 +63,7 @@ from {{ source('raw', 'orders') }}
 
 **컨벤션:** source를 모델에서 직접 여기저기 쓰지 않는다. `stg_*` staging 모델에서만 source를 참조하고, 하위 모델은 staging을 `ref()`한다. source 참조 지점을 프로젝트 경계 한 겹으로 몰아두는 규율이다.
 
-### source freshness — 원천이 멈췄는지 감시한다
+### source freshness: 원천이 멈췄는지 감시한다
 
 모델이 아무리 정확해도 원천 적재가 멈추면 어제 데이터로 오늘 리포트를 만든다. dbt는 원천의 **신선도(freshness)**를 검사하는 기능을 내장한다.
 
@@ -88,7 +88,7 @@ dbt source freshness
 
 주의할 점 두 가지. `loaded_at_field`는 "레코드가 적재된 시각"에 가까워야 한다. 비즈니스 이벤트 시각(주문 발생 시각)과 적재 시각이 크게 다르면 신선도 판정이 왜곡된다. 그리고 이 검사는 매번 원천에 `max()` 쿼리를 날리므로, 큰 테이블에서는 파티션 컬럼을 `loaded_at_field`로 쓰거나 `filter`를 걸어 풀스캔을 피한다.
 
-## 테스트 — 데이터 계약을 코드로 강제한다
+## 테스트: 데이터 계약을 코드로 강제한다
 
 dbt 테스트는 "이 조건을 위반하는 행을 반환하는 SELECT 쿼리"다. 반환 행이 0이면 통과, 1행 이상이면 실패. 이 단순한 규약이 두 종류의 테스트를 만든다.
 
@@ -138,7 +138,7 @@ dbt build --select dim_orders     # run + test를 의존성 순서로 함께
 
 `unique` + `not_null` 조합은 실질적으로 PK 제약을 표현한다. 대부분의 분석용 웨어하우스(BigQuery, 과거의 Redshift 등)는 PK 제약을 강제하지 않으므로, dbt 테스트가 사실상 유일한 무결성 방어선이 되는 경우가 많다.
 
-### Singular test — 임의의 SQL로 검증
+### Singular test: 임의의 SQL로 검증
 
 generic test로 표현 안 되는 규칙은 `tests/` 디렉터리에 SQL 파일 하나로 쓴다. "위반 행을 SELECT" 규약만 지키면 된다.
 
@@ -168,7 +168,7 @@ where o.total != s.line_total
 
 > **한계 정직하게:** dbt 테스트는 웨어하우스에 실제 쿼리를 던진다. 테이블이 크고 테스트가 많으면 CI 비용과 시간이 늘어난다. 값비싼 테스트에는 `config(severity='warn')`로 경고만 내거나, `where` 옵션으로 최근 파티션만 검사하는 식으로 범위를 좁힌다. 또한 dbt 테스트는 **웨어하우스에 이미 적재된 데이터**만 검증한다. 적재 이전 단계의 품질은 소관 밖이다.
 
-## snapshot — 변하는 원천을 SCD Type 2로 박제한다
+## snapshot: 변하는 원천을 SCD Type 2로 박제한다
 
 원천 테이블의 대부분은 **덮어쓰기**된다. `customers.status`가 `active`에서 `churned`로 바뀌면 이전 값은 사라진다. "이 고객이 언제까지 active였나"를 나중에 알 방법이 없다. 이 이력을 dbt가 스스로 쌓아주는 기능이 snapshot이며, 데이터 모델링 용어로 **SCD Type 2**(변경 이력을 새 행으로 보존)를 구현한다.
 
@@ -238,7 +238,7 @@ where dbt_valid_from <= '2026-03-01'
 
 > **운영 주의:** snapshot 테이블은 원천의 append-only 이력이다. 잘못 돌리거나 삭제 후 재생성하면 과거 이력이 통째로 사라진다. 다른 모델과 달리 `--full-refresh`로 함부로 재빌드하면 안 되는 자산으로 취급한다. 실행 주기도 원천 변경보다 촘촘해야 그 사이 발생한 중간 상태 변화를 놓치지 않는다(스냅샷은 실행 시점의 상태만 포착하므로, 실행 간격 사이에 두 번 바뀌면 중간값은 기록되지 않는다).
 
-## seed — CSV를 버전 관리되는 테이블로
+## seed: CSV를 버전 관리되는 테이블로
 
 `seed`는 프로젝트의 `seeds/` 폴더에 있는 CSV를 웨어하우스 테이블로 적재하는 기능이다.
 
@@ -279,7 +279,7 @@ seeds:
 
 기준선: **사람이 편집하는, 작고, 자주 안 바뀌는 표**만 seed다. seed는 적재 도구가 아니라 버전 관리되는 참조 데이터 수단이다. 대량/실데이터를 seed에 넣으면 Git 리포지토리가 데이터 저장소로 오염되고 `dbt seed`가 느려진다.
 
-## incremental 모델 — 기초 개념
+## incremental 모델: 기초 개념
 
 view/table materialization은 매 실행마다 대상 테이블을 처음부터 다시 만든다. 원천이 수억 행이고 매일 몇백만 행만 늘어난다면, 전체 재빌드는 비용과 시간을 낭비한다. `incremental` materialization은 **새로 들어온/바뀐 행만 골라 기존 테이블에 반영**한다.
 
@@ -316,11 +316,11 @@ from {{ source('raw', 'events') }}
 
 동작 흐름은 이렇다. 첫 실행에서는 테이블이 없으니 `is_incremental()`이 `false`가 되어 `where` 블록 없이 전체를 적재한다. 이후 실행에서는 `true`가 되어 `{{ this }}`의 `max(created_at)` 이후 행만 읽어 반영한다. `unique_key`가 있으면 dbt는 새 데이터 중 기존 키와 겹치는 행을 갱신하고 새 키는 추가한다.
 
-> **함정 두 가지.** (1) `where created_at > max(...)` 경계는 등호와 지연 도착에 취약하다. 경계 시각에 걸친 행을 놓치거나 중복시키기 쉬워 보통 약간의 lookback window(예: 최근 3일 재처리)를 둔다. (2) `unique_key`를 안 주면 dbt는 갱신 없이 append만 한다 — 같은 레코드가 재적재되면 중복이 쌓인다.
+> **함정 두 가지.** (1) `where created_at > max(...)` 경계는 등호와 지연 도착에 취약하다. 경계 시각에 걸친 행을 놓치거나 중복시키기 쉬워 보통 약간의 lookback window(예: 최근 3일 재처리)를 둔다. (2) `unique_key`를 안 주면 dbt는 갱신 없이 append만 한다. 같은 레코드가 재적재되면 중복이 쌓인다.
 
-이 갱신을 **실제로 어떻게** 수행하는가 — append로 그냥 붙이는지, merge로 upsert하는지, delete+insert로 파티션을 갈아끼우는지, BigQuery의 insert_overwrite로 파티션 단위 교체를 하는지 — 이 `incremental_strategy` 선택과 어댑터별 비교는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 여기서는 "증분이 무엇이고 왜 쓰는가"까지다.
+이 갱신을 **실제로 어떻게** 수행하는가(append로 그냥 붙이는지, merge로 upsert하는지, delete+insert로 파티션을 갈아끼우는지, BigQuery의 insert_overwrite로 파티션 단위 교체를 하는지), 곧 `incremental_strategy` 선택과 어댑터별 비교는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 여기서는 "증분이 무엇이고 왜 쓰는가"까지다.
 
-## Jinja 기초 — dbt SQL이 프로그래밍 가능한 이유
+## Jinja 기초: dbt SQL이 프로그래밍 가능한 이유
 
 지금까지 나온 `{{ source() }}`, `{% if %}`, `{{ this }}`는 모두 Jinja다. dbt는 모델 SQL을 웨어하우스에 보내기 전에 Jinja로 렌더링(컴파일)한다. 여기서는 문법 요소만 정리한다.
 
@@ -385,7 +385,7 @@ dbt compile --select fct_events
 # target/compiled/ 아래에 렌더링된 실제 SQL이 남는다 — 반드시 확인
 ```
 
-## 매크로 — 정의만
+## 매크로: 정의만
 
 위 `{% for %}` 로직을 여러 모델에서 재사용하려면 함수로 빼야 한다. dbt에서 그 함수가 **매크로**다. `macros/` 폴더에 정의하고 `{{ }}`로 호출한다.
 
@@ -406,5 +406,5 @@ from {{ ref('stg_orders') }}
 
 매크로는 "SQL 조각을 반환하는 Jinja 함수"다. 반복되는 표현식, 조건 로직, DDL 패턴을 한 곳으로 모은다. 사실 `is_incremental()`, `ref()`도 dbt와 어댑터가 제공하는 매크로다.
 
-매크로의 심화 — 인자로 관계(relation) 받기, `dbt_utils` 같은 패키지 매크로 활용, `run_query`로 컴파일 시점에 웨어하우스를 조회하는 introspection, `{% materialization %}` 커스텀 — 은 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 중급에서는 "반복되는 SQL은 매크로로 뺀다"는 정의까지 잡으면 충분하다.
+매크로의 심화(인자로 관계(relation) 받기, `dbt_utils` 같은 패키지 매크로 활용, `run_query`로 컴파일 시점에 웨어하우스를 조회하는 introspection, `{% materialization %}` 커스텀)는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)에서 다룬다. 중급에서는 "반복되는 SQL은 매크로로 뺀다"는 정의까지 잡으면 충분하다.
 {% endraw %}

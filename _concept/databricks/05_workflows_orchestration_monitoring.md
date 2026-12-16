@@ -153,13 +153,13 @@ WHERE period_start_time > current_timestamp() - INTERVAL 7 DAYS
   AND result_state = 'FAILED';
 ```
 
-실패율이 높은 Job이나 실행 시간이 점점 길어지는 Job을 이 테이블 하나로 추려낼 수 있다. 정확한 스키마와 테이블명은 Databricks Runtime 버전에 따라 바뀔 수 있어서, 실제로 쓰기 전에는 `SHOW TABLES IN system.lakeflow`로 계정에서 실제 노출되는 테이블명부터 확인하는 게 안전하다. 이 시스템 테이블 자체도 Unity Catalog의 securable object라서, `system` catalog에 대한 `USE CATALOG`/`USE SCHEMA` 권한이 없으면 조회가 막힌다는 점은 4장에서 다룬 권한 계단식 상속 문제와 똑같이 적용된다.
+실패율이 높은 Job이나 실행 시간이 점점 길어지는 Job을 이 테이블 하나로 추려낼 수 있다. 정확한 스키마와 테이블명은 Databricks Runtime 버전에 따라 바뀔 수 있어서, 실제로 쓰기 전에는 `SHOW TABLES IN system.lakeflow`로 계정에서 실제 노출되는 테이블명부터 확인하는 게 안전하다. 이 시스템 테이블 자체도 Unity Catalog의 securable object라서, `system` catalog에 대한 `USE CATALOG`/`USE SCHEMA` 권한이 없으면 조회가 막힌다는 점은 [Unity Catalog 글](/concept/databricks/04_unity_catalog_governance/)에서 다룬 권한 상속 문제와 똑같이 적용된다.
 
 ## 11. Cluster Event Log로 "왜 죽었는지" 추적하기
 
 Job 실행이 실패했을 때 노트북 셀 에러 메시지만 보고는 원인을 못 찾는 경우가 있다. 클러스터 자체가 스팟 회수로 워커를 잃었거나, 오토스케일링이 과부하 상태에서 응답을 못 해서 전체가 타임아웃된 경우다. 이런 건 Job 실행 로그가 아니라 클러스터의 Event Log에 남는다.
 
-Cluster 상세 화면의 Event Log 탭에서 `NODE_LOST`, `DRIVER_NOT_RESPONDING`, `AUTOSCALING_STATS_REPORT` 같은 이벤트를 보면, 코드 문제가 아니라 인프라 문제였다는 걸 구분할 수 있다. 3장에서 다룬 Spot 워커 회수가 실제로 파이프라인을 죽인 경우, 애플리케이션 로그만 봐서는 "태스크가 갑자기 사라졌다"로만 보이고, Event Log를 봐야 회수 이벤트와 실패 시각이 일치하는 걸 확인할 수 있다.
+Cluster 상세 화면의 Event Log 탭에서 `NODE_LOST`, `DRIVER_NOT_RESPONDING`, `AUTOSCALING_STATS_REPORT` 같은 이벤트를 보면, 코드 문제가 아니라 인프라 문제였다는 걸 구분할 수 있다. Spot 워커 회수로 파이프라인이 실패한 경우, 애플리케이션 로그만 봐서는 "태스크가 갑자기 사라졌다"로만 보이고, Event Log를 봐야 회수 이벤트와 실패 시각이 일치하는 걸 확인할 수 있다.
 
 ## 12. 알림에서 대시보드로 넘어가야 반복되는 실패가 잡힌다
 

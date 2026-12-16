@@ -87,7 +87,7 @@ curl -X POST https://<workspace-url>/oidc/v1/token \
 
 ## 8. CI/CD에서 Service Principal로 DAB 배포하기
 
-1장에서 다룬 Databricks Asset Bundles 배포도 결국 누군가의 자격 증명으로 실행된다. GitHub Actions 같은 CI 러너에서 사람의 PAT를 시크릿으로 박아두면 그 사람 계정이 배포 파이프라인의 단일 장애점이 된다.
+Databricks Asset Bundles 배포도 결국 누군가의 자격 증명으로 실행된다. GitHub Actions 같은 CI 러너에서 사람의 PAT를 시크릿으로 박아두면 그 사람 계정이 배포 파이프라인의 단일 장애점이 된다.
 
 ```yaml
 # .github/workflows/deploy.yml
@@ -111,7 +111,7 @@ WHERE action_name IN ('tokenCreate', 'tokenDelete')
 ORDER BY event_time DESC;
 ```
 
-토큰을 폐기한 다음에는 그 토큰으로 그 사이 어떤 접근이 있었는지 4장에서 다룬 감사 로그(`system.access.audit`)로 확인해야, 실제로 악용이 있었는지 없었는지 판단할 근거가 생긴다. 토큰 폐기만 하고 그 이전 접근 기록을 확인하지 않으면 사고 범위를 모른 채 넘어가는 셈이다.
+토큰을 폐기한 다음에는 그 토큰으로 그 사이 어떤 접근이 있었는지 [Unity Catalog 글](/concept/databricks/04_unity_catalog_governance/)에서 다룬 감사 로그(`system.access.audit`)로 확인해야, 실제로 악용이 있었는지 없었는지 판단할 근거가 생긴다. 토큰 폐기만 하고 그 이전 접근 기록을 확인하지 않으면 사고 범위를 모른 채 넘어가는 셈이다.
 
 ## 10. 결국 권한 모델은 사람이 아니라 ID 중심으로 짜야 한다
 

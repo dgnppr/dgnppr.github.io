@@ -328,7 +328,7 @@ resource "google_bigquery_dataset" "analytics" {
 
 ---
 
-## for_each와 count — 반복 리소스
+## for_each와 count: 반복 리소스
 
 ```hcl
 # count: 숫자 기반 반복
@@ -366,7 +366,7 @@ resource "google_storage_bucket" "multi" {
 
 ---
 
-## depends_on — 명시적 의존성
+## depends_on: 명시적 의존성
 
 Terraform은 리소스 간 참조를 자동으로 감지하지만, 암묵적 의존성이 있을 때는 명시해야 한다.
 
@@ -385,7 +385,7 @@ resource "google_bigquery_dataset" "main" {
 
 ---
 
-## Workspaces — 환경 분리
+## Workspaces: 환경 분리
 
 같은 코드로 dev/staging/prod 환경을 분리할 때 사용한다.
 단, 규모가 커지면 **디렉토리 분리** 방식이 더 명확하다.
@@ -410,7 +410,7 @@ resource "google_storage_bucket" "data" {
 
 ---
 
-## 실전 예제 — GCP 데이터 플랫폼 기초 인프라
+## 실전 예제: GCP 데이터 플랫폼 기초 인프라
 
 ```hcl
 # variables.tf

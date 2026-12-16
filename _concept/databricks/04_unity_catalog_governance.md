@@ -130,7 +130,7 @@ CREATE EXTERNAL LOCATION prod_bucket
 
 이 둘을 만들었다고 아무나 그 경로에 접근할 수 있는 게 아니다. External Location 자체에도 GRANT를 걸어야 하고, 클라우드 쪽에서도 그 IAM Role이 Databricks 계정을 신뢰하도록 trust policy를 맞춰줘야 한다(Databricks 계정 ID와 external ID를 조건으로 건 assume-role 정책). 이 신뢰 관계 설정이 안 맞으면 Storage Credential을 아무리 잘 만들어도 `AccessDenied`만 반복해서 나온다. 클라우드 콘솔의 IAM 설정과 Databricks 쪽 설정이 항상 쌍으로 맞아야 하는 지점이다.
 
-## 7. Lineage는 공짜로 따라온다
+## 7. Lineage는 자동으로 수집된다
 
 Delta 테이블이 다른 Delta 테이블에서 어떻게 만들어졌는지, Unity Catalog는 코드를 따로 심지 않아도 쿼리 실행 이력에서 자동으로 추적한다.
 

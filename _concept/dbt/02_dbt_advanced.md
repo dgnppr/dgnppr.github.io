@@ -22,7 +22,7 @@ relations:
 
 ## 이 문서의 위치
 
-dbt의 기본기 — `ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초 — 는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 실제로 문제를 일으키는 지점**만 파고든다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
+dbt의 기본기(`ref`/`source`, 4대 materialization, `is_incremental()`을 이용한 증분 기초, `dbt test`, jinja 기초)는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다뤘다. 이 문서는 그 위에서, **운영 규모에서 실제로 문제를 일으키는 지점**만 파고든다: 증분 전략의 내부 동작과 어댑터별 차이, 재사용 매크로와 패키지, 스키마 계약(contract), 그리고 `state`/`defer`를 이용한 선택적 실행이다. CI/CD 파이프라인 구성과 배포 운영의 구체는 [dbt 실전 프로젝트 구조와 배포 파이프라인](/concept/dbt/03_dbt_in_practice/)로 넘긴다.
 
 기준은 dbt Core 1.x다. 증분 전략과 제약(constraint)은 어댑터마다 지원 범위가 다르므로, 각 절에서 어댑터를 명시한다.
 
@@ -96,13 +96,13 @@ dbt는 증분 모델을 **임시 테이블(또는 CTE)에 델타를 만들고, �
 
 ```
 
-`incremental_predicates`는 MERGE의 `ON` 절에 추가 조건으로 붙는다(위 BigQuery/Snowflake식 예시). 대상 테이블 쪽에 파티션 필터를 걸어 스캔 범위를 최근 3일로 잘라내는 것이 핵심이다. 이걸 빼면 매일 배치가 수년치 파티션을 병합 대상으로 훑는다 — 함정 1순위다.
+`incremental_predicates`는 MERGE의 `ON` 절에 추가 조건으로 붙는다(위 BigQuery/Snowflake식 예시). 대상 테이블 쪽에 파티션 필터를 걸어 스캔 범위를 최근 3일로 잘라내는 것이 핵심이다. 이걸 빼면 매일 배치가 수년치 파티션을 병합 대상으로 훑는다. 가장 흔한 실수다.
 
 또한 기본 `merge`는 매치된 행의 **모든 컬럼**을 update한다. 특정 컬럼만 갱신하려면 `merge_update_columns`, 반대로 특정 컬럼을 보존하려면 `merge_exclude_columns`를 쓴다. `created_at` 같은 최초 적재 시각을 보존할 때 유용하다.
 
 ### insert_overwrite: 파티션이 곧 트랜잭션 경계
 
-`insert_overwrite`는 행 단위 병합 대신, 델타가 포함하는 파티션 값 집합을 구하고 그 파티션들을 통째로 교체한다. BigQuery에서는 파티션 테이블에 대해 이 전략이 특히 효과적이다. `unique_key`가 필요 없다 — 파티션 자체가 재처리 단위이기 때문이다.
+`insert_overwrite`는 행 단위 병합 대신, 델타가 포함하는 파티션 값 집합을 구하고 그 파티션들을 통째로 교체한다. BigQuery에서는 파티션 테이블에 대해 이 전략이 특히 효과적이다. `unique_key`가 필요 없다. 파티션 자체가 재처리 단위이기 때문이다.
 
 ```sql
 
@@ -195,7 +195,7 @@ packages:
 
 ### 커스텀 generic test 매크로
 
-`test_`로 시작하는 매크로(또는 `tests/generic/`의 test 블록)는 스키마 YAML에서 재사용 가능한 테스트가 된다. 반환은 "실패 행을 찾는 쿼리"다 — 결과 행이 있으면 실패로 본다.
+`test_`로 시작하는 매크로(또는 `tests/generic/`의 test 블록)는 스키마 YAML에서 재사용 가능한 테스트가 된다. 반환은 "실패 행을 찾는 쿼리"다. 결과 행이 있으면 실패로 본다.
 
 ```sql
 
@@ -254,7 +254,7 @@ hook은 모델 실행 전후에 임의 SQL을 끼워 넣는다.
 
 ```
 
-hook과 달리 `grants`는 멱등적이고, `copy_grants` 등 재빌드 시 권한 유실 문제를 어댑터 수준에서 다룬다. 명령형 grant hook은 재빌드마다 중복 실행되고 실패 시 롤백이 애매하다 — 선언형을 우선한다.
+hook과 달리 `grants`는 멱등적이고, `copy_grants` 등 재빌드 시 권한 유실 문제를 어댑터 수준에서 다룬다. 명령형 grant hook은 재빌드마다 중복 실행되고 실패 시 롤백이 애매하다. 선언형을 우선한다.
 
 ## model contracts와 constraints
 
@@ -281,7 +281,7 @@ models:
         data_type: string
 ```
 
-`contract.enforced: true`이면 dbt는 모델 SQL의 실제 출력 타입이 선언된 `data_type`과 다르거나 컬럼이 빠지면 **빌드를 실패**시킨다. 이것이 계약의 1차 가치다: 스키마 변경이 조용히 다운스트림을 깨는 대신, 빌드에서 큰 소리로 멈춘다.
+`contract.enforced: true`이면 dbt는 모델 SQL의 실제 출력 타입이 선언된 `data_type`과 다르거나 컬럼이 빠지면 **빌드를 실패**시킨다. 이것이 계약의 1차 가치다: 스키마 변경이 다운스트림에서 뒤늦게 드러나지 않고 빌드 단계에서 실패한다.
 
 주의할 점은 **constraint의 실제 강제 여부는 플랫폼마다 다르다**는 것이다.
 
@@ -292,7 +292,7 @@ models:
 | `foreign_key` | 대체로 정보성 |
 | `check` | 어댑터 지원 시 강제(Postgres 등), 아닌 경우 무시 |
 
-즉 `primary_key` constraint를 걸어도 웨어하우스가 유일성을 물리적으로 보장하지 않는 경우가 흔하다. 실제 유일성 검증은 여전히 `unique` **test**의 몫이다. contract는 "타입·존재·not_null 계약"을 빌드 타임에 잠그는 도구이고, test는 "값의 품질"을 런타임에 확인하는 도구다 — 둘은 대체가 아니라 보완이다.
+즉 `primary_key` constraint를 걸어도 웨어하우스가 유일성을 물리적으로 보장하지 않는 경우가 흔하다. 실제 유일성 검증은 여전히 `unique` **test**의 몫이다. contract는 "타입·존재·not_null 계약"을 빌드 타임에 잠그는 도구이고, test는 "값의 품질"을 런타임에 확인하는 도구다. 두 가지를 함께 써야 한다.
 
 ### model versions
 
@@ -311,7 +311,7 @@ models:
             data_type: int64
 ```
 
-`{{ ref('fct_orders', v=1) }}`로 특정 버전을 참조한다. 소비자가 v2로 이전할 때까지 v1을 유지하고, 이전이 끝나면 v1을 제거한다. 계약 없는 모델에서는 버전 관리의 의미가 약하다 — contract와 versions는 짝으로 쓴다.
+`{{ ref('fct_orders', v=1) }}`로 특정 버전을 참조한다. 소비자가 v2로 이전할 때까지 v1을 유지하고, 이전이 끝나면 v1을 제거한다. 계약 없는 모델에서는 버전 관리의 의미가 약하다. contract와 versions는 짝으로 쓴다.
 
 ## exposures와 metrics
 
@@ -333,7 +333,7 @@ exposures:
 
 이 등록의 실질 이득은 두 가지다. `dbt docs`의 lineage에 소비처가 나타나 영향 분석이 가능해지고, 뒤에 나올 `state:modified`와 결합해 **"이 대시보드가 의존하는 모델만"** 선택 실행할 수 있다(`--select +exposure:revenue_dashboard`).
 
-metrics(시맨틱 레이어)는 dbt에서 지표 정의를 표준화하는 기능이지만, 구현·패키징이 버전에 따라 크게 달라져 왔다. 여기서는 존재만 짚고, 채택 시 사용 중인 dbt 버전의 시맨틱 레이어 문서를 기준으로 확인하는 것을 권한다 — 이 문서에서 특정 문법을 단정하지 않는다.
+metrics(시맨틱 레이어)는 dbt에서 지표 정의를 표준화하는 기능이지만, 구현·패키징이 버전에 따라 크게 달라져 왔다. 여기서는 존재만 짚고, 채택 시 사용 중인 dbt 버전의 시맨틱 레이어 문서를 기준으로 확인하는 것을 권한다. 이 문서에서 특정 문법을 단정하지 않는다.
 
 ## state와 defer: 바뀐 것만 실행하기
 

@@ -129,11 +129,11 @@ spill을 "메모리를 늘리면 해결"이라고만 접근하면 비용만 커�
 
 전형적 원인은 조인·groupBy의 키가 편향된 경우다. 예를 들어 `user_id`로 집계하는데 전체 트래픽의 40%가 게스트 계정 하나(`user_id = "guest"`)에 몰려 있으면, 그 키의 파티션 하나가 나머지를 합친 것보다 커진다.
 
-### 조치 1 — AQE skew join (먼저 시도)
+### 조치 1: AQE skew join (먼저 시도)
 
 Spark 3.x는 AQE의 skew join 처리(`spark.sql.adaptive.skewJoin.enabled`, 기본 true)로 실행 중에 큰 파티션을 감지해 여러 개로 쪼갠다. 조인 쏠림은 이것만으로 해소되는 경우가 많으므로, AQE가 켜져 있는지부터 확인한다.
 
-### 조치 2 — 솔팅(salting), AQE로 안 될 때
+### 조치 2: 솔팅(salting), AQE로 안 될 때
 
 집계 쏠림이나 AQE가 못 잡는 경우, 편향 키에 인위적 접미사(salt)를 붙여 여러 파티션으로 강제 분산한 뒤, 부분 집계를 다시 합친다.
 
@@ -180,7 +180,7 @@ b = filtered.groupBy("region").sum("amount")  # 캐시에서 재사용 (재계�
 
 `cache()`는 `persist(StorageLevel.MEMORY_AND_DISK)`의 축약이다(DataFrame 기본). 메모리에 안 들어가면 디스크로 넘겨 저장한다.
 
-캐싱은 만능이 아니며, 오용하면 오히려 해롭다.
+캐싱을 잘못 쓰면 오히려 성능이 나빠진다.
 
 - **한 번만 쓰는 DataFrame을 캐시하면 손해다.** 저장 비용만 들고 재사용 이득이 없다. 캐싱은 **2회 이상 재사용**될 때만 이득이다.
 - 캐시가 §2의 Storage 영역을 차지하므로, 과도한 캐시는 Execution 메모리를 압박해 spill을 유발한다. 또한 Execution이 필요로 하면 캐시가 evict돼 결국 재계산된다.
@@ -274,7 +274,7 @@ Spark 튜닝은 Spark UI에서 증상의 원인을 특정하고 그 원인에 �
 
 ## 참고
 
-- [Structured Streaming으로 스트림 처리하기](/concept/spark/01_structured_streaming/) — 스트리밍의 튜닝은 상태(state) 크기 관리가 중심이며, 이 글의 파티션·메모리 원리를 공유한다.
+- [Structured Streaming으로 스트림 처리하기](/concept/spark/01_structured_streaming/): 스트리밍의 튜닝은 상태(state) 크기 관리가 중심이며, 이 글의 파티션·메모리 원리를 공유한다.
 - Apache Spark, [*Performance Tuning*](https://spark.apache.org/docs/latest/sql-performance-tuning.html) — 셔플 파티션·broadcast·AQE·skew join 공식 설정
 - Apache Spark, [*Web UI*](https://spark.apache.org/docs/latest/web-ui.html) — Job/Stage/Task 지표, spill·shuffle·GC 읽는 법
 - Apache Spark, [*Tuning Spark*](https://spark.apache.org/docs/latest/tuning.html) — 메모리 관리·직렬화·데이터 지역성
