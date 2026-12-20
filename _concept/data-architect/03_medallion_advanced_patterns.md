@@ -2,7 +2,7 @@
 layout  : concept
 title   : 메달리언 실전 패턴과 안티패턴 SQL로 고도화하기
 date    : 2026-06-25 00:00:00 +0900
-updated : 2026-06-25 00:00:00 +0900
+updated : 2026-12-20 00:00:00 +0900
 tag     : data-architect data-architecture design-pattern medallion
 toc     : true
 comment : true
@@ -25,10 +25,6 @@ confidence     : medium
 규칙을 알아도 구현은 따로 익혀야 한다. "변하는 차원은 Silver"라는 룰을 알아도, `valid_from`/`valid_to` 행을 어떤 `MERGE`로 마감하는지 모르면 매번 새로 만들게 된다. 자주 쓰는 형태를 이름 붙여 정리해 두면 이런 수고를 줄일 수 있다.
 
 패턴은 언제 어떻게 쓰는지를, 안티패턴은 어떤 증상으로 알아볼 수 있는지를 중심으로 설명한다. 예시는 여러 소스에서 주문이 들어오는 커머스 서비스 마켓온(marketeon)과 카드 결제다.
-
-<div class="callout-note">
-패턴은 레이어 규칙을 <strong>구현하는 방법</strong>이고, 안티패턴은 그 규칙을 <strong>어겼을 때의 모습</strong>이다.
-</div>
 
 ---
 
@@ -56,8 +52,8 @@ confidence     : medium
 -- ✗ 검증 없이 곧장 게시 → 음수 합계가 그대로 대시보드에 노출
 CREATE OR REPLACE TABLE `proj.gold.daily_gmv` AS
 SELECT
-  DATE(completed_at) AS dt,
-  SUM(amount)        AS gmv
+  DATE(completed_at, 'Asia/Seoul') AS dt,
+  SUM(amount)                      AS gmv
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE
 GROUP BY dt;
@@ -69,8 +65,8 @@ GROUP BY dt;
 -- ✓ (1) Write: staging에 먼저 적재
 CREATE OR REPLACE TABLE `proj.gold._staging_daily_gmv` AS
 SELECT
-  DATE(completed_at) AS dt,
-  SUM(amount)        AS gmv
+  DATE(completed_at, 'Asia/Seoul') AS dt,
+  SUM(amount)                      AS gmv
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE
 GROUP BY dt;
@@ -86,11 +82,7 @@ CREATE OR REPLACE TABLE `proj.gold.daily_gmv` AS
 SELECT * FROM `proj.gold._staging_daily_gmv`;
 ```
 
-<div class="callout-note">
-Gold는 직접 덮어쓰지 않는다. <strong>Write</strong> → <strong>Audit</strong> → <strong>Publish</strong>. 검증 게이트를 게시 앞에 둔다.
-</div>
-
-위반하면 즉시 중단한다는 fail-fast 정책을 Gold 진입 경계에 적용한 것이며, WAP에서 중단 지점은 운영 테이블 교체 직전이다.
+계약을 위반하면 즉시 중단하는 fail-fast 정책을 Gold 진입 경계에 적용한 것이다. 중단 지점이 운영 테이블 교체 직전이라는 점이 일반적인 데이터 검증과 다르다.
 
 ### SCD Type 2: 천천히 변하는 차원의 이력 관리
 
@@ -105,31 +97,42 @@ SET grade = 'VIP'
 WHERE customer_id = 'C-1024';
 ```
 
-좋은 쪽은 단일 `MERGE`로 두 가지를 한 번에 한다. 등급이 바뀐 기존 current 행은 `valid_to`를 찍어 마감하고(`is_current = FALSE`), 새 등급 행을 별도로 삽입한다. BigQuery `MERGE`는 `WHEN MATCHED`에서 한 행만 수정할 수 있으므로, 마감과 삽입을 한 문장에 담을 때는 신규 행 삽입을 `WHEN NOT MATCHED BY TARGET`으로 분리하는 형태가 표준이다.
+좋은 쪽은 기존 current 행의 `valid_to`를 찍어 마감하고(`is_current = FALSE`), 새 등급 행을 따로 삽입한다. 이 둘을 한 번의 `MERGE`로 처리하려면 걸리는 점이 하나 있다. `MERGE`에서 source 한 행은 MATCHED와 NOT MATCHED 중 한쪽으로만 분류된다. 등급이 바뀐 고객의 source 행은 기존 current 행과 매칭되므로 마감은 되지만, 같은 행으로 새 이력을 INSERT할 수는 없다.
+
+그래서 source를 두 번 넣는다. 첫 번째 사본은 실제 `customer_id`를 머지 키로 써서 기존 행을 마감하고, 신규 고객이면 그대로 삽입된다. 두 번째 사본은 등급이 바뀐 고객만 골라 머지 키를 `NULL`로 둔다. `NULL`은 어떤 target 행과도 같지 않으므로 이 사본은 항상 NOT MATCHED가 되어 새 이력 행으로 들어간다. 등급이 그대로인 고객은 첫 번째 사본이 매칭되지만 `WHEN MATCHED`의 조건에 걸리지 않으므로 아무 일도 일어나지 않는다.
 
 ```sql
 -- ✓ 기존 current 행 마감 + 신규 이력 행 삽입
 MERGE `proj.silver.dim_customer` T
 USING (
-  SELECT
-    customer_id,
-    grade,
-    effective_at
+  -- (a) 전체 변경분: 기존 current 행을 마감하거나, 신규 고객이면 삽입
+  SELECT customer_id AS merge_key, customer_id, grade, effective_at
   FROM `proj.silver._staged_customer_grade`
+
+  UNION ALL
+
+  -- (b) 등급이 바뀐 고객만 한 번 더: merge_key가 NULL이라 매칭되지 않고 INSERT로 간다
+  SELECT NULL AS merge_key, s.customer_id, s.grade, s.effective_at
+  FROM `proj.silver._staged_customer_grade` s
+  JOIN `proj.silver.dim_customer` d
+    ON  d.customer_id = s.customer_id
+    AND d.is_current = TRUE
+    AND d.grade != s.grade
 ) S
-ON  T.customer_id = S.customer_id
+ON  T.customer_id = S.merge_key
 AND T.is_current = TRUE
-AND T.grade != S.grade                       -- 등급이 실제로 바뀐 행만
-WHEN MATCHED THEN
+WHEN MATCHED AND T.grade != S.grade THEN     -- 등급이 바뀐 current 행만 마감
   UPDATE SET
-    T.valid_to    = S.effective_at,          -- 기존 행 유효기간 마감
-    T.is_current  = FALSE
-WHEN NOT MATCHED BY TARGET THEN
+    valid_to   = S.effective_at,
+    is_current = FALSE
+WHEN NOT MATCHED BY TARGET THEN              -- 신규 고객(a) + 바뀐 등급의 새 이력(b)
   INSERT (customer_id, grade, valid_from, valid_to, is_current)
   VALUES (S.customer_id, S.grade, S.effective_at, TIMESTAMP('9999-12-31'), TRUE);
 ```
 
-팩트를 조인할 때는 거래 시각을 유효기간에 맞춘다. 이 한 줄이 "구매 시점의 등급"을 보장한다.
+staged 테이블은 고객당 한 행이어야 한다. 한 배치에 같은 고객의 변경이 두 번 들어 있으면 target의 current 행 하나에 source 행 둘이 매칭되고, BigQuery는 이 경우 `MERGE` 전체를 오류로 중단한다. 하루에 여러 번 바뀔 수 있는 속성이라면 staging 단계에서 고객별 최신 변경만 남기거나, 변경을 시간순으로 나눠 여러 번 적용한다.
+
+팩트를 조인할 때는 거래 시각이 유효기간 안에 있는지를 조인 조건에 넣는다. 그러면 각 주문에 구매 당시의 등급이 붙는다.
 
 ```sql
 -- ✓ 거래 시점에 유효했던 등급으로 귀속
@@ -148,41 +151,47 @@ JOIN `proj.silver.dim_customer` d
 
 ### Late-Arriving Data: 파티션 재처리 없이 늦은 이벤트 흡수
 
-`event_at`은 이틀 전인데 `_ingested_at`은 오늘인 이벤트가 있다. POS 오프라인 단말이 네트워크 복구 후 밀린 거래를 한꺼번에 올리는 경우다. 이미 닫힌 과거 파티션을 통째로 다시 만들면 비용이 폭발하고, 오늘 파티션에만 넣으면 그제 GMV가 영구히 누락된다. 이때는 `event_at`이 가리키는 파티션만 골라 `MERGE`로 갱신한다.
+`event_at`은 이틀 전인데 `_ingested_at`은 오늘인 이벤트가 있다. POS 오프라인 단말이 네트워크 복구 후 밀린 거래를 한꺼번에 올리는 경우다. 이미 닫힌 과거 파티션을 매번 통째로 다시 만들면 비용이 크고, 그렇다고 그날 발생분만 처리하면 늦게 온 거래가 영구히 빠진다. 이때는 오늘 도착한 이벤트를 읽어서, 각 이벤트를 발생일 파티션에 `MERGE`로 넣는다. 아래 예제의 `silver.orders`는 `completed_at`의 날짜로 파티셔닝돼 있고, `@run_date`는 실행 기준일(KST) 파라미터다.
 
-나쁜 쪽은 적재일 기준으로 오늘 파티션에만 적재한다. 늦게 온 이벤트의 매출은 발생일에 잡히지 않는다.
+나쁜 쪽은 발생일이 실행일인 이벤트만 읽는다. 그제 거래는 그제 실행 때는 아직 도착하지 않았고, 오늘 실행에서는 발생일 조건에 걸러진다. 결국 어느 실행에서도 읽히지 않는다.
 
 ```sql
--- ✗ 적재일 기준 적재 → 그제 발생한 거래가 그제 GMV에 안 잡힘
-INSERT INTO `proj.silver.orders` (order_id, amount, completed_at, _ingested_at)
-SELECT order_id, amount, event_at, CURRENT_TIMESTAMP()
+-- ✗ 발생일 = 실행일인 이벤트만 읽음 → 이틀 늦게 올라온 그제 거래는 영영 적재되지 않음
+INSERT INTO `proj.silver.orders` (order_id, amount, completed_at)
+SELECT order_id, amount, event_at
 FROM `proj.bronze.pos_purchases`
-WHERE DATE(_ingested_at) = CURRENT_DATE();
+WHERE DATE(event_at, 'Asia/Seoul') = @run_date;
 ```
 
-좋은 쪽은 `event_at`으로 영향받은 파티션을 식별하고, 그 파티션만 키 기반 `MERGE`로 갱신한다. `MERGE`이므로 같은 이벤트가 다시 와도 멱등하며, 이미 들어온 거래는 건너뛴다.
+좋은 쪽은 읽는 범위를 `_ingested_at`(실행일에 도착한 것)으로 잡고, 받아들이는 범위를 `event_at`에 grace window를 더해 잡는다. 같은 배치에 같은 거래가 두 번 들어올 수 있으므로 source에서 먼저 중복을 제거한다. `MERGE`의 `WHEN NOT MATCHED`는 source 안의 중복까지 걸러 주지 않기 때문이다.
 
 ```sql
--- ✓ event_at 기준 타깃 파티션만 MERGE (멱등)
+-- ✓ 실행일 도착분을 발생일 파티션으로 MERGE (멱등, target은 grace window 파티션만 스캔)
 MERGE `proj.silver.orders` T
 USING (
   SELECT order_id, amount, event_at
   FROM `proj.bronze.pos_purchases`
-  WHERE DATE(_ingested_at) = CURRENT_DATE()
-    -- grace window: event_at이 최근 3일 안인 것만 흡수 (수치는 예시, 도메인 의존)
-    AND event_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 3 DAY)
+  WHERE DATE(_ingested_at, 'Asia/Seoul') = @run_date
+    -- grace window: 발생일이 실행일 기준 3일 안인 것만 흡수 (수치는 예시, 도메인 의존)
+    AND event_at >= TIMESTAMP(DATE_SUB(@run_date, INTERVAL 3 DAY), 'Asia/Seoul')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY _ingested_at DESC) = 1
 ) S
-ON T.order_id = S.order_id                   -- 키 일치 = 이미 들어온 거래
+ON  T.order_id = S.order_id                  -- 키 일치 = 이미 들어온 거래
+AND T.completed_at >= TIMESTAMP(DATE_SUB(@run_date, INTERVAL 3 DAY), 'Asia/Seoul')
 WHEN NOT MATCHED THEN
   INSERT (order_id, amount, completed_at)
-  VALUES (S.order_id, S.amount, S.event_at); -- 발생일 파티션에 정확히 안착
+  VALUES (S.order_id, S.amount, S.event_at); -- 발생일 파티션에 안착
 ```
 
-워터마크를 `_ingested_at`이 아닌 `event_at`에 grace window를 더해 잡는 것이 핵심이다. grace window를 3일로 둘지 7일로 둘지는 단말의 오프라인 지속 시간에 달렸으므로 도메인마다 다르다. 하이워터마크 증분 처리를 늦게 오는 데이터까지 감당하도록 확장한 것이며, `MERGE`가 멱등해야 성립한다.
+`ON`에 target의 `completed_at` 범위를 함께 둔 이유는 비용이다. 키 조건만 있으면 BigQuery는 매칭할 행을 찾으려고 `orders`의 모든 파티션을 스캔한다. source가 이미 grace window 안의 이벤트만 담고 있으므로, 같은 범위로 target을 잘라도 매칭 결과는 달라지지 않는다. 기준 시각도 `CURRENT_TIMESTAMP()` 대신 `@run_date`로 고정했다. 그래야 어제 실행을 오늘 다시 돌려도 같은 범위를 읽는다.
+
+grace window를 3일로 둘지 7일로 둘지는 단말의 오프라인 지속 시간에 달렸으므로 도메인마다 다르다. 어떤 값을 골라도 그보다 늦게 오는 이벤트는 생기고, 위 `MERGE`는 그것을 조용히 버린다. 같은 조건을 뒤집어 grace window 밖의 이벤트를 격리 테이블에 따로 쌓고 건수를 모니터링해야 누락을 알 수 있다.
+
+Silver에서 끝나는 문제도 아니다. 과거 일자 거래가 Silver에 들어왔다면, 그 일자의 Gold 집계는 이미 계산된 뒤라 숫자가 틀린 채 남아 있다. 이번 실행에서 흡수한 이벤트의 발생일 목록을 뽑아 그 일자들의 Gold만 다시 계산하는 단계가 뒤따라야 한다.
 
 ### Identity Resolution: 소스별 키를 canonical_id로
 
-같은 사람이 ERP에서는 `user_id`, CRM에서는 `member_no`, POS에서는 전화번호 해시로 들어온다. 각 마트가 소스 키로 따로 세면 한 고객이 셋으로 카운트되어 `COUNT(DISTINCT)`가 과대 집계된다. Silver에서 소스별 키를 하나의 `canonical_customer_id`로 통합해야 한다. 아래는 이 매핑 테이블 `ontology.customer_identity`를 채우고 사용하는 방법이다.
+같은 사람이 ERP에서는 `user_id`, CRM에서는 `member_no`, POS에서는 전화번호 해시로 들어온다. 각 마트가 소스 키로 따로 세면 한 고객이 셋으로 카운트되어 `COUNT(DISTINCT)`가 과대 집계된다. Silver에서 소스별 키를 하나의 `canonical_customer_id`로 통합해야 한다. 아래는 이 매핑 테이블 `silver.customer_identity_map`을 채우고 사용하는 방법이다.
 
 나쁜 쪽은 통합 없이 소스 키로 센다. 같은 고객이 소스마다 다른 키를 가지므로 셋으로 분리된다.
 
@@ -194,13 +203,20 @@ FROM `proj.bronze.erp_orders`;
 
 좋은 쪽은 두 단계다. 먼저 결정적 매칭(이메일·전화 해시 같은 확실한 식별자 일치)으로 매핑 테이블을 `MERGE`로 유지하고, Silver는 그 매핑을 `LEFT JOIN`해 canonical 키를 붙인다.
 
+source가 주문 테이블이라는 점에 주의한다. 한 고객이 주문을 열 번 했으면 같은 `user_id`가 열 행 들어 있고, 그대로 `MERGE`하면 열 행 모두 NOT MATCHED로 삽입되어 매핑이 중복된다. 그래서 `user_id`당 한 행으로 줄인다. 중간에 이메일을 바꾼 고객도 있으므로, 처음 관측된 이메일 하나로 고정해 canonical_id가 흔들리지 않게 한다.
+
 ```sql
 -- ✓ (1) 결정적 매칭으로 canonical 매핑 유지
 MERGE `proj.silver.customer_identity_map` T
 USING (
-  SELECT source_system, source_id, email_hash
+  SELECT
+    'erp'   AS source_system,
+    user_id AS source_id,
+    email_hash
   FROM `proj.bronze.erp_orders`
   WHERE email_hash IS NOT NULL
+  -- 주문 단위 → 고객 단위로 축소, 처음 관측된 이메일로 고정
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY _ingested_at) = 1
 ) S
 ON T.source_system = S.source_system AND T.source_id = S.source_id
 WHEN NOT MATCHED THEN
@@ -222,7 +238,9 @@ LEFT JOIN `proj.silver.customer_identity_map` m
   ON m.source_system = 'erp' AND m.source_id = b.user_id;
 ```
 
-이 글은 결정적 매칭에 한정한다. 이름·주소 유사도로 추정하는 확률적(fuzzy)·ML 매칭은 정밀도·재현율 트레이드오프와 검수 루프가 따로 필요한 별도 주제다. 결정적 매칭만으로도 "엔티티 통합 조인은 Silver에 둔다"는 규칙은 충족된다.
+이메일이 없는 주문은 매핑이 없으므로 `canonical_customer_id`가 NULL로 남는다. 고객 수를 셀 때 이 행들이 빠지므로, NULL 비율을 따로 모니터링해야 과소 집계를 알아챌 수 있다.
+
+이 방식에는 한계가 있다. 이메일 해시로 canonical_id를 만들면, 전화번호 해시로만 들어오는 POS 고객은 같은 사람이어도 다른 ID를 받는다. 소스마다 식별자가 다를 때는 "ERP user_id ↔ 이메일", "CRM member_no ↔ 이메일", "CRM member_no ↔ 전화번호"처럼 관측된 식별자 쌍을 간선으로 보고, 연결 요소(connected components)마다 하나의 ID를 부여해야 한다. 이름·주소 유사도로 추정하는 확률적(fuzzy)·ML 매칭은 정밀도·재현율 트레이드오프와 검수 루프가 따로 필요하다. 둘 다 이 글의 범위를 넘으므로 여기서는 결정적 매칭만 다룬다. 결정적 매칭만으로도 "엔티티 통합 조인은 Silver에 둔다"는 규칙은 충족된다.
 
 ### Gold 2-Tier: Metric Layer와 Mart Layer 분리
 
@@ -233,7 +251,7 @@ Gold를 한 덩어리로 두면 부서마다 `SUM(amount)`를 제각각 정의�
 ```sql
 -- ✗ 마트마다 GMV를 직접 정의 → 정의가 갈라짐 (Metric Cannibalism의 토양)
 CREATE OR REPLACE TABLE `proj.gold.mart_marketing` AS
-SELECT DATE(completed_at) AS dt, SUM(amount) AS gmv   -- 마케팅의 GMV 정의
+SELECT DATE(completed_at, 'Asia/Seoul') AS dt, SUM(amount) AS gmv   -- 마케팅의 GMV 정의
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE
 GROUP BY dt;
@@ -245,9 +263,9 @@ GROUP BY dt;
 -- ✓ (1) Metric Layer: GMV를 단 한 번 정의
 CREATE OR REPLACE TABLE `proj.gold.metric_gmv` AS
 SELECT
-  DATE(completed_at) AS dt,
+  DATE(completed_at, 'Asia/Seoul') AS dt,
   source_system,
-  SUM(amount)        AS gmv                   -- 전사 단일 GMV 정의
+  SUM(amount)                      AS gmv                   -- 전사 단일 GMV 정의
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE
 GROUP BY dt, source_system;
@@ -261,6 +279,8 @@ GROUP BY dt;
 
 지표 로직이 마트마다 달라지는 문제를 구조로 막는 방법이다. 뒤에 나오는 Fan-out Gold와 Metric Cannibalism은 이 분리가 없을 때 생긴다.
 
+다만 이 형태는 GMV처럼 더할 수 있는 지표에만 그대로 통한다. 고객 수(`COUNT(DISTINCT)`)나 객단가 같은 비율을 일별·소스별로 미리 집계해 두고 마트에서 다시 `SUM`하면, 여러 소스에서 산 고객이 두 번 세어지거나 비율의 합이라는 의미 없는 숫자가 나온다. 이런 지표는 metric 테이블에 분자와 분모를 따로 두거나, 집계 전 grain(주문·고객 단위)을 유지한 채 지표를 식으로 정의하는 시맨틱 레이어로 다룬다.
+
 
 
 ---
@@ -271,33 +291,35 @@ GROUP BY dt;
 
 | 안티패턴 | 증상 | 처방 |
 |----------|------|------|
-| Timestamp Trap | 매출이 자정마다 줄었다 채워짐 | 지표는 `event_at`으로 |
+| Timestamp Trap | 일자별 매출이 정산값과 어긋남 | 지표는 `event_at`으로, 날짜는 KST로 |
 | Schema Evolution Blindness | 신규 코드가 알람 없이 NULL로 흐름 | 진입 검증 + 미지 비율 ASSERT |
 | Backfill Ambiguity | 백필 후 매출이 두 배 | 백필도 MERGE로 멱등 |
 | Fan-out Gold | 비슷한 마트가 수십 개로 증식 | metric 게이트로 조립 강제 |
 | Metric Cannibalism | 같은 GMV가 마트마다 1~2% 다름 | metric layer로 정의 단일화 |
 
-다섯 중 앞의 셋은 *흐름*이 깨지는 형태(시간·스키마·재적재)이고, 뒤의 둘은 *Gold 구조*가 무너지는 형태다. Fan-out과 Cannibalism은 자주 혼동되므로 마지막에 따로 비교한다. 각 항목은 증상 → 나쁜 SQL → 좋은 SQL → 한 줄 처방으로 읽는다.
+앞의 셋은 데이터 흐름(시간·스키마·재적재)에서 생기는 문제이고, 뒤의 둘은 Gold 구조에서 생기는 문제다. Fan-out과 Cannibalism은 자주 혼동되므로 마지막에 차이를 따로 설명한다.
 
 ### Timestamp Trap: _ingested_at vs event_at 혼용
 
-어제 매출이 자정 직후 갑자기 줄었다가 다음 날 채워지는 현상이 반복된다. 집계 날짜가 실제 거래일이 아니라 적재일을 가리키고 있기 때문이다. 자정을 넘겨 적재된 어제 거래가 오늘 매출로 새는 것이다.
+일자별 매출이 소스 시스템의 정산값과 맞지 않는다. 어제는 실제보다 적고 오늘은 많으며, 그 차이는 시간이 지나도 줄지 않는다. 집계 날짜가 실제 거래일이 아니라 적재일을 가리키고 있기 때문이다. 자정을 넘겨 적재된 어제 거래는 오늘 매출로 잡히고, 다시 어제로 돌아가지 않는다.
 
 ```sql
 -- ✗ 적재일로 매출을 가름 → 거래일과 어긋남
 SELECT DATE(_ingested_at) AS dt, SUM(amount) AS gmv
 FROM `proj.silver.orders`
+WHERE is_completed = TRUE
 GROUP BY dt;
 
--- ✓ 비즈니스 지표는 발생 시각(completed_at)으로 집계
-SELECT DATE(completed_at) AS dt, SUM(amount) AS gmv
+-- ✓ 비즈니스 지표는 발생 시각(completed_at)으로, 날짜 경계는 KST로 집계
+SELECT DATE(completed_at, 'Asia/Seoul') AS dt, SUM(amount) AS gmv
 FROM `proj.silver.orders`
+WHERE is_completed = TRUE
 GROUP BY dt;
 ```
 
 `_ingested_at`은 운영 모니터링(적재 지연·freshness)에만 쓰고, 매출 같은 비즈니스 지표는 `event_at`/`completed_at`으로 센다. 컬럼 명명 규약(`_` 접두사 = 적재 메타)을 지키면 둘을 헷갈릴 일이 줄어든다.
 
-따라서 비즈니스 지표는 사건 발생 시각을 기준으로 집계한다.
+한국 서비스라면 시간대도 같은 종류의 함정이다. BigQuery의 `DATE(timestamp)`는 UTC 기준으로 날짜를 자르므로, 시간대를 생략하면 KST 00시~09시 거래가 전날 매출로 들어간다. 발생 시각 컬럼을 제대로 골라도 이 부분을 놓치면 일자별 숫자가 정산값과 어긋난다. 이 글의 예제는 모두 `DATE(completed_at, 'Asia/Seoul')`처럼 시간대를 명시했다.
 
 ### Schema Evolution Blindness: 변경이 NULL로 흘러듦
 
@@ -319,15 +341,15 @@ FROM `proj.bronze.erp_orders`;
 ```sql
 -- ✓ 미지 코드 비율이 임계를 넘으면 진입 차단
 ASSERT (
-  SELECT COUNTIF(is_completed IS NULL) / COUNT(*)
+  SELECT COALESCE(SAFE_DIVIDE(COUNTIF(is_completed IS NULL), COUNT(*)), 0)
   FROM `proj.silver._staged_orders`
   WHERE source_system = 'erp'
 ) <= 0.001 AS 'ERP 미분류 status 비율 초과 — 신규 코드 유입 의심';
 ```
 
-이 검사는 데이터가 들어오는 진입 경계에 둔다.
+`SAFE_DIVIDE`와 `COALESCE`를 쓴 이유는 그날 ERP 적재분이 0건일 때다. 그냥 나누면 0으로 나누기 오류가 나고, `SAFE_DIVIDE`만 쓰면 NULL이 되는데 `ASSERT`는 NULL도 실패로 처리한다. 적재가 0건인 상황 자체를 막고 싶다면 건수를 검사하는 `ASSERT`를 따로 둔다.
 
-감지 장치가 없으면 스키마 변경은 에러 없이 틀린 지표로 이어진다.
+비율 임계에도 빈틈이 있다. 하루 주문이 수십만 건이면 0.1%는 수백 건이라, 소량으로 시작하는 신규 코드는 한동안 임계 아래에 숨는다. 미분류가 한 건이라도 생기면 멈추고 싶다면 임계를 `= 0`으로 두거나, 알려진 코드 목록에 없는 원본 코드의 종류 수를 따로 검사한다. 어느 쪽이든 이 검사는 데이터가 들어오는 진입 경계에 둔다. 감지 장치가 없으면 스키마 변경은 에러 없이 틀린 지표로 이어진다.
 
 ### Backfill Ambiguity: 백필 시 멱등성 붕괴로 이중 적재
 
@@ -338,24 +360,31 @@ ASSERT (
 INSERT INTO `proj.silver.orders` (order_id, amount, completed_at)
 SELECT order_id, amount, event_at
 FROM `proj.bronze.erp_orders`
-WHERE DATE(event_at) BETWEEN '2026-06-01' AND '2026-06-07';
+WHERE DATE(event_at, 'Asia/Seoul') BETWEEN '2026-06-01' AND '2026-06-07';
 
--- ✓ 백필도 키 기반 MERGE → 몇 번을 돌려도 동일 결과
+-- ✓ 백필도 키 기반 MERGE → 몇 번을 돌려도 동일 결과, 정정된 값도 반영
 MERGE `proj.silver.orders` T
 USING (
   SELECT order_id, amount, event_at
   FROM `proj.bronze.erp_orders`
-  WHERE DATE(event_at) BETWEEN '2026-06-01' AND '2026-06-07'
+  WHERE DATE(event_at, 'Asia/Seoul') BETWEEN '2026-06-01' AND '2026-06-07'
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY _ingested_at DESC) = 1
 ) S
-ON T.order_id = S.order_id                   -- 키로 기존 행 식별
+ON  T.order_id = S.order_id                  -- 키로 기존 행 식별
+AND T.completed_at >= TIMESTAMP('2026-06-01', 'Asia/Seoul')
+AND T.completed_at <  TIMESTAMP('2026-06-08', 'Asia/Seoul')
+WHEN MATCHED THEN                            -- 이미 있으면 최신 값으로 덮어씀
+  UPDATE SET amount = S.amount, completed_at = S.event_at
 WHEN NOT MATCHED THEN
   INSERT (order_id, amount, completed_at)
   VALUES (S.order_id, S.amount, S.event_at);
 ```
 
-백필은 멱등성이 특히 중요한 작업이다. 평소 증분 적재는 새 데이터만 다루지만, 백필은 이미 적재된 과거 구간을 다시 건드리므로 멱등하지 않으면 곧장 중복이 된다.
+백필은 멱등성이 특히 중요한 작업이다. 평소 증분 적재는 새 데이터만 다루지만, 백필은 이미 적재된 과거 구간을 다시 건드리므로 멱등하지 않으면 곧장 중복이 된다. source의 중복을 `QUALIFY`로 먼저 걸러야 하는 것도 같은 이유다.
 
-그래서 모든 재적재는 멱등하게 작성한다.
+중복만 막으려면 `WHEN NOT MATCHED`만으로 충분하지만, 백필을 돌리는 흔한 이유는 잘못 들어간 값을 바로잡는 것이다. insert만 하는 `MERGE`는 기존 행을 건드리지 않으므로 정정값이 반영되지 않는다. 그래서 `WHEN MATCHED`에서 최신 값으로 덮어쓴다. 같은 값으로 몇 번을 덮어써도 결과는 같으므로 멱등성은 유지된다.
+
+키 기반 `MERGE`로도 해결되지 않는 경우가 있다. 소스에서 삭제된 거래는 source에 없으므로 target에 그대로 남는다. 삭제까지 맞춰야 한다면 날짜 범위를 통째로 지우고 다시 넣는 방식(트랜잭션 안의 `DELETE` + `INSERT`)이 맞다. 이 방식은 범위 단위로 결과를 통째로 교체하므로, 몇 번을 돌려도 소스와 같은 상태가 된다.
 
 ### Fan-out Gold: Gold 마트의 폭발적 증식
 
@@ -364,7 +393,7 @@ WHEN NOT MATCHED THEN
 ```sql
 -- ✗ 요청마다 Silver에서 새 와이드 마트를 처음부터 조립
 CREATE OR REPLACE TABLE `proj.gold.mart_sales_v7_finance` AS
-SELECT DATE(completed_at) AS dt, source_system, SUM(amount) AS gmv, COUNT(*) AS cnt
+SELECT DATE(completed_at, 'Asia/Seoul') AS dt, source_system, SUM(amount) AS gmv, COUNT(*) AS cnt
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE
 GROUP BY dt, source_system;
@@ -377,26 +406,29 @@ FROM `proj.gold.metric_gmv`;                  -- 이미 정의된 metric 재사�
 
 처방은 Gold 2-Tier 패턴이다. 신규 마트를 만들기 전에 "이 지표가 metric layer에 이미 있는가"를 확인하는 게이트를 둔다. 있으면 조립만 하고, 없으면 metric을 먼저 추가한다.
 
-마트를 새로 만들기 전에 metric layer를 먼저 확인하고, 마트에서는 지표를 조합만 하며 다시 정의하지 않는다.
-
 ### Metric Cannibalism: 같은 지표가 미묘하게 다르게 여러 곳에
 
-"GMV"가 마트마다 1~2% 다르다. 회의에서 어느 숫자가 맞는지 논쟁이 벌어진다. 파보면 마트 A는 취소 거래를 포함하고 마트 B는 제외하는데, 둘 다 컬럼 이름은 `gmv`다.
+"GMV"가 마트마다 1~2% 다르다. 회의에서 어느 숫자가 맞는지 확인하느라 시간을 쓴다. 정의를 따라가 보면 마트 A는 취소 거래를 포함하고 마트 B는 제외하는데, 둘 다 컬럼 이름은 `gmv`다.
 
 ```sql
 -- ✗ 같은 이름, 다른 정의 — 취소 포함 여부가 마트마다 다름
 -- 마트 A
-SELECT dt, SUM(amount) AS gmv FROM `proj.silver.orders` GROUP BY dt;
+SELECT DATE(completed_at, 'Asia/Seoul') AS dt, SUM(amount) AS gmv
+FROM `proj.silver.orders`
+WHERE is_completed = TRUE
+GROUP BY dt;
 -- 마트 B
-SELECT dt, SUM(amount) AS gmv FROM `proj.silver.orders`
-WHERE is_cancelled = FALSE GROUP BY dt;       -- 취소 제외 — 하지만 이름은 같은 gmv
+SELECT DATE(completed_at, 'Asia/Seoul') AS dt, SUM(amount) AS gmv
+FROM `proj.silver.orders`
+WHERE is_completed = TRUE AND is_cancelled = FALSE   -- 취소 제외, 하지만 이름은 같은 gmv
+GROUP BY dt;
 
 -- ✓ metric layer에 정의를 단일화하고 메타를 명시
 CREATE OR REPLACE TABLE `proj.gold.metric_gmv` AS
 SELECT
-  DATE(completed_at) AS dt,
-  SUM(amount)        AS gmv,                  -- 정의: 완료 거래, 취소 제외
-  FALSE              AS includes_cancelled    -- 정의 메타를 컬럼으로 고정
+  DATE(completed_at, 'Asia/Seoul') AS dt,
+  SUM(amount)                      AS gmv,                  -- 정의: 완료 거래, 취소 제외
+  FALSE                            AS includes_cancelled    -- 정의 메타를 컬럼으로 고정
 FROM `proj.silver.orders`
 WHERE is_completed = TRUE AND is_cancelled = FALSE
 GROUP BY dt;
@@ -404,17 +436,7 @@ GROUP BY dt;
 
 처방은 metric layer로 정의를 단일화하고, "취소 포함 여부" 같은 정의 메타를 컬럼이나 문서로 못박는 것이다. 새 지표를 만들 때는 같은 정의가 다른 Gold에 이미 있는지 먼저 확인한다.
 
-Fan-out Gold와 혼동하기 쉬우므로 차이를 정리한다. 둘 다 Gold 2-Tier가 없어서 생기지만 증상이 다르다.
-
-| 구분 | Fan-out Gold | Metric Cannibalism |
-|:----:|------|------|
-| 깨지는 축 | 마트의 *수* | 지표의 *정의* |
-| 증상 | 비슷한 마트가 계속 늘어남 | 같은 지표 숫자가 갈라짐 |
-| 처방 | 조립 강제(metric 재사용) | 정의 단일화(metric 하나) |
-
-Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의가 어긋나는 문제다. 둘 다 metric layer를 두면 해결된다.
-
-이름이 같은 지표는 정의도 하나로 유지한다. 정의가 다르면 이름을 분리한다.
+Fan-out Gold와 혼동하기 쉬운데, 둘 다 Gold 2-Tier가 없어서 생기지만 깨지는 축이 다르다. Fan-out은 마트의 수가 늘어나는 문제라서 비슷한 마트가 계속 생기는 것으로 드러나고, 처방은 metric을 재사용해 마트가 조립만 하도록 강제하는 것이다. Cannibalism은 지표의 정의가 갈라지는 문제라서 같은 이름의 숫자가 마트마다 달라지는 것으로 드러나고, 처방은 정의를 metric 하나로 모으는 것이다. 정의가 정말로 둘이어야 한다면 `gmv_incl_cancelled`처럼 이름을 분리한다.
 
 ---
 
@@ -426,20 +448,20 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 - [ ] Gold 진입 직전에 검증 게이트(WAP)가 있는가? (staging 검증 후에만 운영 테이블을 교체한다)
 - [ ] 변하는 차원이 Type 1로 덮이고 있지 않은가? (등급·카테고리는 `valid_from`/`valid_to` 이력 행으로)
-- [ ] 늦게 도착한 이벤트가 `event_at` 기준으로 흡수되는가? (적재일이 아니라 발생일 파티션에 MERGE)
+- [ ] 늦게 도착한 이벤트가 `event_at` 기준으로 흡수되는가? (발생일 파티션에 MERGE, grace window 밖은 격리, 영향받은 일자의 Gold는 재집계)
 - [ ] 다소스 고객이 `canonical_id`로 통합되는가? (소스 키 직접 카운트는 과대 집계)
 - [ ] metric layer가 mart layer와 분리돼 있는가? (지표는 한 곳에서만 정의)
 
 안티패턴 진단 점검:
 
-- [ ] 비즈니스 지표가 `_ingested_at`으로 집계되고 있지 않은가? (지표는 `event_at`/`completed_at`으로)
+- [ ] 비즈니스 지표가 `_ingested_at`으로 집계되고 있지 않은가? (지표는 `event_at`/`completed_at`으로, 날짜 경계는 `Asia/Seoul`로)
 - [ ] 미지 코드 유입에 알람이 있는가? (미분류 비율 임계를 ASSERT로 막는다)
-- [ ] 백필이 `INSERT`가 아니라 `MERGE`인가? (백필은 멱등성이 깨지기 쉬운 작업)
+- [ ] 백필이 `INSERT`가 아니라 `MERGE`나 범위 교체인가? (정정값까지 반영하려면 `WHEN MATCHED`에서 덮어쓴다)
 - [ ] 마트 신설 전 metric 확인 게이트가 있는가? (조립은 허용, 재정의는 금지)
 - [ ] 같은 지표가 두 곳에 다르게 정의돼 있지 않은가? (이름이 같으면 정의도 하나여야 한다)
 
 <div class="callout-info">
-본문의 <code>ASSERT</code>, <code>MERGE</code>, WAP atomic swap, SCD2 / Late-Arriving <code>MERGE</code> 구문은 패턴을 표현하는 <strong>예시 도구</strong>이며 BigQuery 문법도 예시다. 버전별 정확한 동작과 트랜잭션 보장 범위, grace window 수치는 각자 환경의 공식 문서로 확인하라.
+본문의 SQL은 BigQuery 문법으로 쓴 예시이며, 테이블과 컬럼 이름은 마켓온을 가정한 것이다. <code>MERGE</code>의 파티션 프루닝 동작과 트랜잭션 보장 범위, grace window 수치는 각자 환경의 공식 문서와 데이터로 확인한다.
 </div>
 
 ---
@@ -456,4 +478,4 @@ Fan-out은 마트 수가 늘어나는 문제이고 Cannibalism은 지표 정의�
 
 - [메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/): 레이어를 나누는 기준과 데이터 품질 전략
 - Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — SCD Type 2와 Conformed Dimension
-- Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의와 WAP 패턴
+- Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의
