@@ -24,10 +24,7 @@ valid_from     : 2026-06-26
 
 Dataform은 BigQuery 위에서 SQL 기반 데이터 파이프라인을 관리하는 도구다. dbt와 유사하지만 Google Cloud에 완전 통합되어 있어 BigQuery 환경에서는 더 자연스러운 선택이다. SQL 실행과 함께 의존성 관리, 테스트, 문서화, 스케줄링을 코드로 다룬다.
 
-주요 특징은 다음과 같다.
-- **선언적 의존성**: DAG를 직접 그리지 않고 `ref()`만으로 실행 순서가 결정된다
-- **환경 분리 내장**: dev/prod 분기를 SQL 레벨에서 처리한다
-- **BigQuery 네이티브**: 파티셔닝, 클러스터링, 슬롯 설정이 config 블록에서 직접 제어된다
+DAG를 직접 그리지 않아도 SQL 안의 `ref()`만으로 실행 순서가 정해지고, dev와 prod 환경의 분기도 SQL 수준에서 처리할 수 있다. BigQuery 전용 도구이므로 파티셔닝, 클러스터링 같은 테이블 설정도 config 블록에서 바로 지정한다.
 
 ---
 
@@ -110,11 +107,7 @@ definitions/
 includes/         # 공유 JS 함수/상수
 ```
 
-레이어 간 규칙:
-- `staging` → 원천 테이블만 `ref` (다른 staging 참조 금지)
-- `intermediate` → `staging`만 `ref`
-- `mart` → `staging` 또는 `intermediate`만 `ref`, 원천 직접 참조 금지
-- 같은 레이어 내 순환 참조 금지
+레이어 사이의 참조 규칙은 단순하게 둔다. `staging`은 원천 테이블만 참조하고 다른 staging은 참조하지 않는다. `intermediate`는 `staging`만 참조한다. `mart`는 `staging`이나 `intermediate`만 참조하고 원천 테이블을 직접 읽지 않는다. 같은 레이어 안에서 서로 순환해 참조하는 것도 막는다.
 
 레이어 경계를 어기는 순간 의존성 그래프가 복잡해지고 재사용이 불가능해진다. 리뷰 단계에서 `ref()`가 레이어를 건너뛰는지 확인하는 습관이 중요하다.
 
@@ -146,8 +139,7 @@ FROM ${ref("raw", "events")}
 ${ when(incremental(), `WHERE event_at >= (SELECT MAX(event_at) FROM ${self()})`) }
 ```
 
-- `uniqueKey` 설정 시 → MERGE (upsert), 미설정 시 → INSERT ONLY
-- `${self()}`로 현재 테이블 자신을 참조해 워터마크 계산
+`uniqueKey`를 설정하면 Dataform은 MERGE로 upsert하고, 설정하지 않으면 INSERT만 한다. `${self()}`는 지금 만들고 있는 테이블 자신을 가리키므로, 위 코드처럼 이미 적재된 최대 시각(워터마크)을 계산하는 데 쓴다.
 
 ### Late Arriving Data 처리
 
@@ -226,11 +218,11 @@ dataform run --tags mart --full-refresh
 
 ### 파티션 설계 원칙
 
-BigQuery에서 파티션은 비용과 직결된다. 파티션 컬럼 선택 기준:
+BigQuery에서 파티션은 비용과 바로 연결된다. 파티션 컬럼은 다음 순서로 고른다.
 
-1. **시간 기반 파티션이 기본**: `DATE`, `TIMESTAMP`, `DATETIME` 컬럼 → `partitionBy: "event_date"`
-2. **Ingestion time 파티션**: 원천에 시간 컬럼이 없을 때 → `partitionBy: "_PARTITIONTIME"`
-3. **Integer range 파티션**: 카테고리가 숫자 ID로 고정된 경우 → `partitionBy: { field: "region_id", range: { start: 0, end: 100, interval: 1 } }`
+1. 기본은 시간 기반 파티션이다. `DATE`, `TIMESTAMP`, `DATETIME` 컬럼이 있으면 `partitionBy: "event_date"`처럼 지정한다.
+2. 원천에 시간 컬럼이 없다면 적재 시각 기준 파티션(`partitionBy: "_PARTITIONTIME"`)을 쓴다.
+3. 숫자 ID로 고정된 범주로 나누는 경우에는 integer range 파티션(`partitionBy: { field: "region_id", range: { start: 0, end: 100, interval: 1 } }`)을 쓴다.
 
 ```sql
 config {
@@ -790,23 +782,23 @@ FROM ${ref("mart", "orders")}
 
 ### 테이블 설계 관점
 
-- **파티션 필터 강제**: `requirePartitionFilter: true` — 전체 스캔 쿼리를 차단
-- **클러스터 키 순서**: WHERE 절에서 자주 사용하는 순서로 최대 4개
-- **`view` 남발 주의**: downstream 참조가 많은 중간 집계는 `table`로 물리화
-- **`incremental` 비용 비교**: full-refresh 비용 vs 증분 처리 비용 + 관리 복잡도
+- `requirePartitionFilter: true`로 파티션 필터 없는 전체 스캔 쿼리를 막는다.
+- 클러스터 키는 WHERE 절에서 자주 쓰는 순서대로 최대 4개까지 지정한다.
+- 여러 모델이 참조하는 중간 집계는 `view`로 두지 말고 `table`로 만들어 둔다. view는 참조될 때마다 다시 계산되기 때문이다.
+- `incremental`이 항상 싼 것은 아니다. 매번 전체를 다시 만드는 비용과, 증분 처리 비용에 관리 부담까지 더한 비용을 비교해서 정한다.
 
 ### 쿼리 작성 관점
 
-- **SELECT \*** 금지: 필요한 컬럼만 명시
-- **파티션 pruning 활용**: 날짜 필터가 파티션 컬럼을 직접 사용하는지 확인
-- **CROSS JOIN 최소화**: 불필요한 카르테시안 곱 방지
-- **서브쿼리 vs CTE**: BigQuery는 CTE가 캐시되지 않으므로 반복 참조 시 임시 테이블 고려
+- `SELECT *`를 쓰지 않고 필요한 컬럼만 적는다. BigQuery는 읽은 컬럼 크기만큼 과금한다.
+- 날짜 필터가 파티션 컬럼을 직접 쓰는지 확인한다. 파티션 컬럼에 함수를 씌우면 pruning이 되지 않을 수 있다.
+- 꼭 필요한 경우가 아니면 CROSS JOIN을 쓰지 않는다.
+- BigQuery는 CTE 결과를 캐시하지 않으므로, 같은 CTE를 여러 번 참조한다면 임시 테이블로 한 번만 계산하는 방법을 고려한다.
 
 ### 운영 관점
 
-- **dev 환경 샘플링**: `WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)` 패턴
-- **불필요한 assertion 범위 제거**: CI에서는 critical 태그만 실행
-- **슬롯 예약**: 예측 가능한 워크로드는 BigQuery Editions의 슬롯 약정이 on-demand보다 저렴할 수 있음
+- dev 환경에서는 `WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)`처럼 최근 데이터만 읽도록 샘플링한다.
+- CI에서는 모든 assertion을 돌리지 않고 critical 태그가 붙은 것만 실행한다.
+- 사용량이 예측 가능한 워크로드라면 BigQuery Editions의 슬롯 약정이 on-demand 과금보다 저렴할 수 있다.
 
 ---
 
@@ -855,6 +847,6 @@ FROM ${ref("mart", "orders")}
 - [ ] 레퍼런스 무결성 assertion이 필요한가?
 
 **운영**
-- [ ] 태그가 올바르게 붙었는가? (빈도 + 레이어 + 도메인)
+- [ ] 태그가 올바르게 붙었는가? (실행 빈도, 레이어, 도메인)
 - [ ] 환경 분기 로직이 올바른가? (`vars.env`)
 - [ ] dev 환경에서 샘플링이 적용되어 있는가?

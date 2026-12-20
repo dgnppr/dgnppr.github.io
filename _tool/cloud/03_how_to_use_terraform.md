@@ -86,7 +86,7 @@ resource "google_storage_bucket" "data_lake" {
 Terraform은 `.tfstate` 파일에 현재 인프라 상태를 저장한다.
 `plan` 실행 시 State와 실제 클라우드 상태를 비교해 변경 사항을 계산한다.
 
-> **절대로 .tfstate를 git에 커밋하지 말 것.** 시크릿이 평문으로 포함될 수 있다.
+> .tfstate는 git에 커밋하지 않는다. 시크릿이 평문으로 들어 있을 수 있기 때문이다.
 
 ### Variables & Outputs
 
@@ -273,7 +273,7 @@ output "raw_bucket_url" {
 
 ## Remote State (원격 상태 관리)
 
-팀 협업 시 State를 GCS나 S3에 저장한다. **로컬 .tfstate는 팀 작업에 사용하지 말 것.**
+팀으로 작업할 때는 State를 GCS나 S3에 저장하고, 로컬 .tfstate는 쓰지 않는다.
 
 ```hcl
 terraform {
@@ -560,7 +560,7 @@ infra/
     └── main.tf
 ```
 
-> 소규모는 workspace, 중대형은 디렉토리 분리. 환경별 State가 완전히 격리되어 `prod destroy`가 `dev`에 영향 안 준다.
+> 규모가 작으면 workspace로 충분하고, 중대형 프로젝트라면 환경별로 디렉토리를 나눈다. 디렉토리를 나누면 환경별 State가 완전히 분리되어 `prod`에서 `destroy`를 실행해도 `dev`에는 영향이 없다.
 
 ---
 

@@ -186,8 +186,8 @@ public class AsynchronousSpringEventsConfig {
 
 ![Screenshot 2024-02-23 at 20 53 42](https://github.com/dgnppr/dgnppr.github.io/assets/89398909/1b211b19-42ce-48d3-b484-84ee8706c6c0)
 
-- **`@TransactionalEventListener`는 트랜잭션 내에서 동작하고, [`TransactionPhase`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/event/TransactionPhase.html)에 따라 호출되는 이벤트 리스너이다.**
-- **트랜잭션 내에서 발행된 이벤트가 아니면, fallbackExecution()을 명시적으로 활성화하지 않은 경우, 이벤트를 처리하지 않는다.** 
+- `@TransactionalEventListener`는 트랜잭션 내에서 동작하고, [`TransactionPhase`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/event/TransactionPhase.html)에 따라 호출되는 이벤트 리스너이다.
+- 트랜잭션 안에서 발행된 이벤트가 아니면, `fallbackExecution()`을 명시적으로 켜지 않는 한 이벤트를 처리하지 않는다.
 - `Event`가 발행되면 `TransactionApplicationListenerMethodAdapter`에 의해서 해당 이벤트가 트랜잭션의 지정된 단계(`TransactionPhase`)에 따라 호출된다.
 
 
@@ -241,7 +241,7 @@ public class AsynchronousSpringEventsConfig {
 
 - 트랜잭션이 커밋될 때, `AbstractionPlatformTxManager`에 정의된 `trigger*` 메서드 시리즈들이 실행되고 `TransactionSynchronizationUtils`에 `invoke*` 메서드 시리즈들이 실행된다.
 - `triggerAfterCompletion()`을 실행할 때 현재 트랜잭션에 등록된 `TransactionSynchronization` 객체들을 조회하여 `TranscationSynchronizationUtils.invokeAfterCompletion()`을 실행한다.
-  - **스프링은 트랜잭션 커밋 시 등록된 모든 `TransactionSynchronization`를 순회하면서 `beforeCommit`, `afterCompletion` 메서드를 실행하는 것을 아래 코드에서 볼 수 있다.**
+  - 아래 코드를 보면 스프링은 트랜잭션을 커밋할 때 등록된 모든 `TransactionSynchronization`을 순회하면서 `beforeCommit`, `afterCompletion` 메서드를 실행한다.
   - `TransactionSynchronization` 객체 내부에는 이벤트 리스너, 이벤트 객체가 저장되어 있다. (`TransactionSynchronization` 인터페이스는 트랜잭션 커밋 전후(`beforeCommit`, `afterCompletion`) 작업을 실행한다.)
 
 <br>

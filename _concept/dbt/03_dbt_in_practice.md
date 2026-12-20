@@ -25,9 +25,9 @@ relations:
 
 `dbt run` 한 줄로 첫 모델을 만드는 건 10분이면 된다. 문제는 그다음이다. 모델이 30개를 넘고, 팀원이 두세 명 붙고, 프로덕션 데이터에 손을 대기 시작하는 순간 세 가지 문제가 함께 생긴다.
 
-- **구조 붕괴**: `models/` 아래에 `orders.sql`, `orders_v2.sql`, `orders_final.sql`이 평평하게 쌓인다. 어떤 게 소스에 가깝고 어떤 게 최종인지 파일 이름만으로 알 수 없다.
-- **환경 오염**: 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
-- **검증 부재**: PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
+- 구조가 무너진다. `models/` 아래에 `orders.sql`, `orders_v2.sql`, `orders_final.sql`이 평평하게 쌓인다. 어떤 게 소스에 가깝고 어떤 게 최종인지 파일 이름만으로 알 수 없다.
+- 환경이 섞인다. 로컬에서 돌린 `dbt run`이 프로덕션 스키마를 덮어쓴다. dev/prod 경계가 없기 때문이다.
+- 검증할 방법이 없다. PR을 머지하기 전에 모델이 빌드되는지, 테스트가 통과하는지 자동으로 확인할 방법이 없다. 배포는 "누군가 로컬에서 돌려봤다"에 의존한다.
 
 그래서 dbt Core 1.x를 기준으로 프로젝트 구조, 환경 분리, CI/CD, 오케스트레이션, 문서화를 디렉터리 구조와 설정 예시로 정리했다. state/defer의 동작 방식과 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/)를, 테스트와 소스 정의는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)를 참고하면 된다.
 
@@ -41,7 +41,7 @@ dbt Labs가 권장하는 3계층 컨벤션은 각 모델이 **파이프라인의
 | `intermediate` | `int_` | staging을 조합하는 중간 단계. 재사용되는 조인/전처리 로직 | `view` 또는 `ephemeral` |
 | `marts` | `fct_` / `dim_` | 비즈니스가 소비하는 최종 엔티티. 팩트·디멘션 | `table` 또는 `incremental` |
 
-핵심 규칙: **staging은 소스당 하나, marts는 비즈니스 개념당 하나.** intermediate는 "이 로직이 두 곳 이상에서 반복될 때"만 만든다. 필요하지 않으면 만들지 않는 편이 낫다.
+규칙은 간단하다. staging 모델은 소스마다 하나, marts 모델은 비즈니스 개념마다 하나를 둔다. intermediate는 "이 로직이 두 곳 이상에서 반복될 때"만 만든다. 필요하지 않으면 만들지 않는 편이 낫다.
 
 디렉토리 트리는 이렇게 잡는다.
 
@@ -73,8 +73,8 @@ models/
 
 `.yml` 배치 컨벤션 세 가지가 실무 가독성을 좌우한다.
 
-- **소스 정의(`_..__sources.yml`)와 모델 정의(`_..__models.yml`)를 분리**한다. 소스는 외부 테이블, 모델은 dbt가 만드는 산출물이라 성격이 다르다.
-- **`.yml`을 모델 파일 옆, 폴더 단위로 쪼갠다.** 프로젝트 루트에 `schema.yml` 하나로 몰면 수백 줄짜리 병목이 된다.
+- 소스 정의(`_..__sources.yml`)와 모델 정의(`_..__models.yml`)를 별도 파일로 나눈다. 소스는 외부 테이블, 모델은 dbt가 만드는 산출물이라 성격이 다르다.
+- `.yml`은 프로젝트 루트에 모으지 않고 폴더마다 모델 파일 옆에 둔다. 프로젝트 루트에 `schema.yml` 하나로 몰면 수백 줄짜리 병목이 된다.
 - 언더스코어 접두사(`_`)를 붙이면 파일 목록에서 설정 파일이 위로 모여 눈에 잘 띈다.
 
 ### `dbt_project.yml`의 폴더별 config
@@ -132,11 +132,11 @@ analytics:
       threads: 8
 ```
 
-핵심 원칙 세 가지.
+원칙은 세 가지다.
 
-1. **`target: dev`를 기본값으로.** prod를 명시적으로 지정해야만 프로덕션에 쓰이도록 한다. 기본값이 prod이면 실수로 프로덕션에 쓰기 쉽다.
-2. **개발자마다 개인 dataset.** dev의 `dataset`을 `dbt_<이름>`으로 두면 팀원끼리 서로의 빌드를 덮어쓰지 않는다.
-3. **자격증명은 파일에 박지 않는다.** `env_var()`로 주입한다. `profiles.yml`은 절대 커밋하지 않거나, 커밋하되 비밀값은 전부 환경변수로 뺀다.
+1. `target`의 기본값을 dev로 둔다. prod를 명시적으로 지정해야만 프로덕션에 쓰이도록 한다. 기본값이 prod이면 실수로 프로덕션에 쓰기 쉽다.
+2. 개발자마다 개인 dataset을 쓴다. dev의 `dataset`을 `dbt_<이름>`으로 두면 팀원끼리 서로의 빌드를 덮어쓰지 않는다.
+3. 자격증명은 파일에 직접 쓰지 않고 `env_var()`로 주입한다. `profiles.yml`은 절대 커밋하지 않거나, 커밋하되 비밀값은 전부 환경변수로 뺀다.
 
 | 분리 축 | dev | prod | 비고 |
 |---------|-----|------|------|
@@ -253,7 +253,7 @@ dbt build --select +fct_orders+
 dbt build --select @fct_orders
 ```
 
-셀렉터 문법 요약.
+자주 쓰는 셀렉터 문법은 다음과 같다.
 
 | 표기 | 의미 |
 |------|------|
@@ -357,7 +357,7 @@ models:
 
 ### exposures: 하류 소비를 그래프에 편입
 
-dbt의 lineage는 기본적으로 소스→모델까지만 안다. **모델이 어떤 대시보드·ML 파이프라인·역-ETL로 흘러가는지**는 `exposures`로 명시한다.
+dbt의 lineage는 기본적으로 소스에서 모델까지만 추적한다. 모델이 어떤 대시보드, ML 파이프라인, 역-ETL로 이어지는지는 `exposures`에 직접 적어 줘야 한다.
 
 ```yaml
 # models/marts/finance/_finance__exposures.yml
@@ -409,11 +409,11 @@ for r in results["results"]:
 
 한 번에 다 갖출 필요는 없다. 실무 도입은 대체로 이 순서가 자연스럽다.
 
-1. **구조 먼저.** staging/intermediate/marts와 `.yml` 배치 컨벤션을 정하고 `dbt_project.yml`에 폴더별 config를 박는다. 나중에 바꾸면 리네이밍 비용이 크다.
-2. **환경 분리.** `target: dev` 기본값, 개인 dataset, prod 서비스 계정. `generate_schema_name` 동작을 확인하고 명시적으로 정한다.
-3. **CI.** PR마다 `dbt build`. 느려지면 Slim CI로.
-4. **오케스트레이션.** `dbt build` 한 번으로 시작, 신선도가 갈리면 태그·셀렉터로 분할.
-5. **문서화·관측.** description·`persist_docs`·exposures로 카탈로그를 만들고, 아티팩트를 데이터로 다룬다.
+1. 구조를 먼저 정한다. staging/intermediate/marts 레이어와 `.yml` 배치 규칙을 정하고, `dbt_project.yml`에 폴더별 config를 지정한다. 나중에 바꾸면 모델 이름을 고치는 비용이 크다.
+2. 환경을 분리한다. `target` 기본값을 dev로 두고, 개발자별 dataset과 prod 전용 서비스 계정을 만든다. `generate_schema_name`이 어떻게 동작하는지 확인하고 명시적으로 정해 둔다.
+3. CI를 붙인다. PR마다 `dbt build`를 돌리고, 느려지면 Slim CI로 바꾼다.
+4. 오케스트레이션을 구성한다. 처음에는 `dbt build` 한 번으로 시작하고, 모델마다 갱신 주기가 달라지면 태그와 셀렉터로 나눈다.
+5. 문서화와 관측을 갖춘다. description, `persist_docs`, exposures로 카탈로그를 만들고, dbt가 남기는 아티팩트를 데이터로 쌓아 분석한다.
 
 각 단계의 심화 내용 가운데 state/defer 내부와 컨트랙트는 [dbt 증분 전략과 매크로 컨트랙트 심화](/concept/dbt/02_dbt_advanced/), 테스트·소스 기본기는 [dbt 소스 테스트 스냅샷 증분 모델 다루기](/concept/dbt/01_dbt_core_features/)에서 다룬다.
 {% endraw %}
