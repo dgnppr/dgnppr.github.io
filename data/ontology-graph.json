@@ -1,141 +1,5 @@
 {
   "nodes": {
-    "adr/data-analytics/2026-001-ga4-analysis-checklist": {
-      "id": "adr/data-analytics/2026-001-ga4-analysis-checklist",
-      "type": "adr",
-      "title": "GA4 분석 체크리스트",
-      "path": "_adr/data-analytics/2026-001-ga4-analysis-checklist.md",
-      "status": "accepted",
-      "tags": [
-        "ga4",
-        "analytics",
-        "bigquery",
-        "data-analytics",
-        "checklist"
-      ],
-      "date": "2026-04-28",
-      "valid_from": "Sat",
-      "confidence": "high",
-      "mentioned_terms": [
-        "items",
-        "signup",
-        "UNNEST(items)",
-        ", 이벤트 수집 시점 원본은",
-        "LIMIT 10",
-        ", 그리고",
-        "파생",
-        "발생 건수",
-        "과거 보고서 숫자도 바뀌므로",
-        "최초 획득",
-        "수집 건강도 지표",
-        "UI 보고서만으로 분석",
-        "자체 이벤트 트래킹으로 전면 대체"
-      ],
-      "content_depth": 0.65,
-      "importance": 3,
-      "depth": 0.65,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.04
-    },
-    "adr/data-analytics/2026-002-metric-change-investigation-checklist": {
-      "id": "adr/data-analytics/2026-002-metric-change-investigation-checklist",
-      "type": "adr",
-      "title": "메트릭 체크리스트",
-      "path": "_adr/data-analytics/2026-002-metric-change-investigation-checklist.md",
-      "status": "accepted",
-      "tags": [
-        "metrics",
-        "anomaly",
-        "investigation",
-        "data-analytics",
-        "checklist"
-      ],
-      "date": "2026-07-07",
-      "valid_from": "Tue",
-      "confidence": "high",
-      "mentioned_terms": [
-        "FULL OUTER JOIN",
-        "LAG(value, 7)",
-        "\"급변\"이라는 전제 자체를 검증하지 않는 것",
-        "전주 동요일 대비",
-        "계단(step)",
-        "분모 급증으로 비율이 떨어지는 경우",
-        "시점 일치",
-        "지표 변화량을 정량적으로 설명하는지",
-        "이상 탐지 자동 알람에 의존",
-        "원인 후보를 정하고 그 데이터만 조사",
-        "모든 급변을 정식 조사로 처리"
-      ],
-      "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.7,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.3
-    },
-    "adr/data-engineering/2026-001-data-mart-checklist": {
-      "id": "adr/data-engineering/2026-001-data-mart-checklist",
-      "type": "adr",
-      "title": "데이터 마트 구축 체크리스트",
-      "path": "_adr/data-engineering/2026-001-data-mart-checklist.md",
-      "status": "accepted",
-      "tags": [
-        "data-mart",
-        "data-modeling",
-        "data-engineering",
-        "checklist"
-      ],
-      "date": "2026-07-04",
-      "mentioned_terms": [
-        "INNER JOIN",
-        "LIMIT 10",
-        "'ABC'",
-        "'abc '",
-        "' Abc'",
-        "unknown",
-        "paid",
-        "cancelled",
-        "CASE WHEN",
-        "INSERT OVERWRITE",
-        "[certified]",
-        "문서 없이 리뷰어의 경험에 의존"
-      ],
-      "content_depth": 0.85,
-      "importance": 11,
-      "depth": 0.6,
-      "unanswered_questions": 0,
-      "learning_pressure": 4.43
-    },
-    "adr/data-engineering/2026-002-feature-mart-checklist": {
-      "id": "adr/data-engineering/2026-002-feature-mart-checklist",
-      "type": "adr",
-      "title": "피쳐 마트 구축 체크리스트",
-      "path": "_adr/data-engineering/2026-002-feature-mart-checklist.md",
-      "status": "accepted",
-      "tags": [
-        "feature-mart",
-        "feature-engineering",
-        "ml",
-        "data-engineering",
-        "checklist"
-      ],
-      "date": "2026-07-04",
-      "mentioned_terms": [
-        "미래 데이터 누수(leakage)",
-        "point-in-time 위반",
-        "training-serving skew",
-        "학습셋 재현성",
-        "관찰 시점",
-        "유저 등급, 상품 카테고리 같은 속성을",
-        "전체 기간·전체 데이터로 fit",
-        "같은 값",
-        "일반 데이터 마트 체크리스트만 재사용"
-      ],
-      "content_depth": 0.85,
-      "importance": 3,
-      "depth": 0.52,
-      "unanswered_questions": 0,
-      "learning_pressure": 1.43
-    },
     "adr/data-engineering/2026-003-backfill-checklist": {
       "id": "adr/data-engineering/2026-003-backfill-checklist",
       "type": "adr",
@@ -144,7 +8,6 @@
       "status": "accepted",
       "tags": [
         "backfill",
-        "data-pipeline",
         "airflow",
         "bigquery",
         "data-engineering",
@@ -153,38 +16,23 @@
       "date": "2026-07-07",
       "valid_from": "Tue",
       "mentioned_terms": [
-        "catchup=True",
-        "오늘의 환율",
-        "오늘의 카테고리",
-        "백필을 일반 배치 재실행과 동일하게 취급",
-        "백필을 원천 차단(과거는 절대 안 고침)"
+        "airflow backfill create",
+        "airflow dags backfill",
+        "--reprocess-behavior",
+        "none",
+        "completed",
+        "failed",
+        "--dry-run",
+        "--max-active-runs",
+        "microbatch",
+        "--full-refresh",
+        "FULL OUTER JOIN"
       ],
-      "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.52,
+      "content_depth": 0.92,
+      "importance": 9,
+      "depth": 0.62,
       "unanswered_questions": 0,
-      "learning_pressure": 0.48
-    },
-    "adr/data-engineering/2026-005-identify-data-domains": {
-      "id": "adr/data-engineering/2026-005-identify-data-domains",
-      "type": "adr",
-      "title": "데이터 도메인 식별",
-      "path": "_adr/data-engineering/2026-005-identify-data-domains.md",
-      "status": "completed",
-      "tags": [
-        "data-domain",
-        "domain-driven-design",
-        "data-modeling",
-        "data-engineering"
-      ],
-      "date": "2026-07-09",
-      "confidence": "medium",
-      "mentioned_terms": [],
-      "content_depth": 0.77,
-      "importance": 1,
-      "depth": 0.57,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.43
+      "learning_pressure": 3.4
     },
     "concept/bi/00_how_to_build_bi_dashboard": {
       "id": "concept/bi/00_how_to_build_bi_dashboard",
@@ -202,42 +50,20 @@
       "date": "2026-07-09",
       "confidence": "high",
       "mentioned_terms": [
-        "반복되는 의사결정을 돕는 인터페이스",
-        "그 화면을 보고 행동이 바뀌는가",
-        "가장 마지막 표면",
-        "의사결정 질문 정의",
-        "오디언스 정의",
-        "단일 지표 정의",
-        "데이터 신선도 SLA",
-        "집계 계층",
-        "접근 권한 / 행 수준 보안",
-        "최상단",
-        "중단",
-        "하단",
-        "기준선 대비",
-        "강조·경보(임계 초과)",
-        "집계 테이블/materialized view",
-        "만능 대시보드",
-        "Vanity metrics",
-        "컨텍스트 없는 숫자",
-        "Chart junk",
-        "지표 정의 표류",
-        "실시간 강박",
-        "Raw 위 live query",
-        "신선도 미표기",
-        "알림 없는 대시보드",
-        "정의의 단일성",
-        "의사결정",
-        "단일 정의 소스",
-        "비교 기준",
-        "데이터 기준 시각/신선도",
-        "순서"
+        "FULL OUTER JOIN",
+        "revenue",
+        "INNER JOIN",
+        "buyers",
+        "viewers",
+        "누가",
+        "언제",
+        "무엇을"
       ],
-      "content_depth": 0.48,
+      "content_depth": 0.68,
       "importance": 1,
-      "depth": 0.72,
+      "depth": 0.79,
       "unanswered_questions": 0,
-      "learning_pressure": 0.28
+      "learning_pressure": 0.21
     },
     "concept/data-architect/02_how_to_architect_medallion_well": {
       "id": "concept/data-architect/02_how_to_architect_medallion_well",
@@ -254,29 +80,16 @@
       "date": "2026-06-23",
       "confidence": "medium",
       "mentioned_terms": [
-        "append",
-        "WHEN NOT MATCHED THEN INSERT",
-        "날짜",
-        "고객",
-        "-1",
+        "WHERE amount > 0",
         "status",
-        "unknown",
-        "사실 정합",
-        "집계",
-        "모두",
-        "Conformed Dimension",
-        "동일하게 해석되는 공유 차원",
-        "God-Silver",
-        "Bronze 오염",
-        "스파게티 DAG",
-        "즉시 차단(fail-fast)",
-        "격리(quarantine)"
+        "bronze",
+        "SELECT *"
       ],
-      "content_depth": 0.85,
-      "importance": 5,
-      "depth": 0.8,
+      "content_depth": 1,
+      "importance": 9,
+      "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 1.01
+      "learning_pressure": 0.9
     },
     "concept/data-architect/03_medallion_advanced_patterns": {
       "id": "concept/data-architect/03_medallion_advanced_patterns",
@@ -293,26 +106,24 @@
       "date": "2026-06-25",
       "confidence": "medium",
       "mentioned_terms": [
-        "CREATE OR REPLACE",
-        "WHEN MATCHED",
-        "WHEN NOT MATCHED BY TARGET",
-        "COUNT(DISTINCT)",
+        "!=",
+        "IS DISTINCT FROM",
+        "NULL != 'VIP'",
+        "LEAD()",
         "LEFT JOIN",
+        "orders",
         "SUM(amount)",
+        "DATE(ts)",
+        "DATE(ts, 'Asia/Seoul')",
         "ELSE NULL",
-        "'CM'",
-        "gmv",
-        "Write",
-        "Audit",
-        "Publish",
-        "Metric Layer",
-        "Mart Layer"
+        "NOT IN",
+        "gmv"
       ],
-      "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.75,
+      "content_depth": 1,
+      "importance": 9,
+      "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 0.25
+      "learning_pressure": 0.9
     },
     "concept/data-engineering/00_how_to_use_dataform_well": {
       "id": "concept/data-engineering/00_how_to_use_dataform_well",
@@ -331,52 +142,39 @@
       "confidence": "medium",
       "mentioned_terms": [
         "ref()",
+        "type",
+        "view",
         "table",
         "incremental",
-        "view",
-        "assertion",
-        "operations",
         "resolve()",
-        "staging",
-        "ref",
-        "intermediate",
-        "mart",
+        "type: \"declaration\"",
+        "checkpoint",
+        "updatePartitionFilter",
         "uniqueKey",
-        "${self()}",
+        "dataform compile --json",
+        "onSchemaChange",
         "--full-refresh",
+        "protected: true",
+        "protected",
+        "IS NULL",
+        "LEAD()",
+        ">=",
+        "history",
+        "type: \"table\"",
+        "partitionBy",
         "requirePartitionFilter: true",
-        "형태의 필터가 많다면",
-        "--vars",
-        "nonNull",
-        "requirePartitionFilter",
-        "선언적 의존성",
-        "환경 분리 내장",
-        "BigQuery 네이티브",
-        "시간 기반 파티션이 기본",
-        "Ingestion time 파티션",
-        "Integer range 파티션",
-        "파티션 필터 강제",
-        "클러스터 키 순서",
-        "`view` 남발 주의",
-        "`incremental` 비용 비교",
-        "SELECT \\",
-        "파티션 pruning 활용",
-        "CROSS JOIN 최소화",
-        "서브쿼리 vs CTE",
-        "dev 환경 샘플링",
-        "불필요한 assertion 범위 제거",
-        "슬롯 예약",
-        "설계",
-        "Incremental",
-        "BigQuery 최적화",
-        "품질",
-        "운영"
+        "schema: \"mart\"",
+        "${workspaceName}",
+        "dataform compile",
+        "--dry-run",
+        "로그에서",
+        "dependOnDependencyAssertions"
       ],
-      "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.72,
+      "content_depth": 1,
+      "importance": 3,
+      "depth": 0.83,
       "unanswered_questions": 0,
-      "learning_pressure": 0.28
+      "learning_pressure": 0.53
     },
     "concept/data-engineering/01_lakehouse_table_formats": {
       "id": "concept/data-engineering/01_lakehouse_table_formats",
@@ -395,70 +193,17 @@
       "valid_from": "Fri",
       "confidence": "medium",
       "mentioned_terms": [
-        "WHERE dt = '2026-07-10'",
-        "day(ts)",
+        "ts",
+        "dt = '2026-07-10'",
         "hour(ts)",
-        "copy-on-write",
-        "merge-on-read",
-        "add",
-        "remove",
-        "Iceberg, Delta, Hudi",
-        "메타데이터/로그 계층",
-        "compaction",
-        "기본 성향이 다르다",
-        "엔진 중립성과 깨끗한 스펙",
-        "카탈로그가 가리키는 포인터를 원자적으로 교체",
-        "내부 ID",
-        "spec v2",
-        "spec v3",
-        "REST catalog 스펙",
-        "엔진 지원:",
-        "순차 로그",
-        "액션의 목록",
-        "checkpoint",
-        "`OPTIMIZE`",
-        "Z-ordering",
-        "deletion vector",
-        "liquid clustering",
-        "`VACUUM`",
-        "UniForm",
-        "adoop",
-        "pserts",
-        "eletes and",
-        "timeline",
-        "record-level index",
-        "record key",
-        "upsert가 빠르다",
-        "테이블 타입",
-        "Copy-on-Write 테이블",
-        "Merge-on-Read 테이블",
-        "log(delta) 파일",
-        "snapshot query",
-        "read-optimized query",
-        "incremental query",
-        "증분 ETL/CDC 파이프라인",
-        "레코드 인덱스",
-        "최상",
-        "지원(고유)",
-        "네이티브",
-        "가장 넓음",
-        "Iceberg REST catalog",
-        "Delta UniForm",
-        "Apache XTable",
-        "메타데이터를 서로 번역",
-        "벤더 정렬",
-        "엔진 지원 범위",
-        "트랜잭션 메타데이터",
-        "CoW vs MoR",
-        "Iceberg",
-        "Delta",
-        "Hudi"
+        "variant",
+        "partial-progress"
       ],
-      "content_depth": 0.85,
-      "importance": 3,
-      "depth": 0.77,
+      "content_depth": 1,
+      "importance": 7,
+      "depth": 0.85,
       "unanswered_questions": 0,
-      "learning_pressure": 0.68
+      "learning_pressure": 1.05
     },
     "concept/data-engineering/02_file_and_memory_formats": {
       "id": "concept/data-engineering/02_file_and_memory_formats",
@@ -475,176 +220,28 @@
       "valid_from": "Wed",
       "confidence": "high",
       "mentioned_terms": [
-        "amount",
-        "[KR, KR, JP, KR]",
-        "{0:KR, 1:JP}",
-        "[0,0,1,0]",
-        "WHERE amount > 50000",
-        "country: [KR, KR, JP, KR]",
+        "country",
         "ts",
-        "base + 8*i",
-        "SUM(amount)",
-        "toPandas()"
+        "multiLine",
+        "sum(amount)",
+        "amount",
+        "amount > 100000",
+        "{0: KR, 1: JP}",
+        "[0, 0, 1, 0]",
+        "\"??\"",
+        "SchemaResolutionError",
+        "시작 주소 + 8 × i",
+        "toPandas()",
+        "float64",
+        "ArrowDtype",
+        "decimal",
+        "double"
       ],
-      "content_depth": 1,
-      "importance": 1,
-      "depth": 0.9,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.1
-    },
-    "concept/dbt/01_dbt_core_features": {
-      "id": "concept/dbt/01_dbt_core_features",
-      "type": "concept",
-      "title": "dbt 소스 테스트 스냅샷 증분 모델 다루기",
-      "path": "_concept/dbt/01_dbt_core_features.md",
-      "status": "draft",
-      "tags": [
-        "dbt",
-        "testing",
-        "snapshot",
-        "incremental",
-        "data-engineering"
-      ],
-      "date": "2025-06-03",
-      "confidence": "high",
-      "mentioned_terms": [
-        "ref()",
-        "source",
-        "{{ source() }}",
-        "{{ source('raw', 'orders') }}",
-        "max()",
-        "filter",
-        "unique",
-        "relationships",
-        "dbt build",
-        "run",
-        "test",
-        "build",
-        "tests/",
-        "config(severity='warn')",
-        "where",
-        "active",
-        "churned",
-        "dbt snapshot",
-        "timestamp",
-        "check",
-        "--full-refresh",
-        "seed",
-        "seeds/",
-        "dbt seed",
-        "incremental",
-        "{{ this }}",
-        "{% if %}",
-        "{{ ref('x') }}",
-        "{{ var('start') }}",
-        "{% for %}",
-        "{% set %}",
-        "{# 컴파일에도 안 남음 #}",
-        "{{ }}",
-        "{% %}",
-        "var()",
-        "compile",
-        "macros/",
-        "{% materialization %}",
-        "운영 가능한 dbt 프로젝트",
-        "계보(lineage) 추적",
-        "한 곳에서 이름을 바꿀 능력",
-        "컨벤션:",
-        "신선도(freshness)",
-        "적재 지연을 모델 실패보다 먼저",
-        "한계 정직하게:",
-        "웨어하우스에 이미 적재된 데이터",
-        "덮어쓰기",
-        "SCD Type 2",
-        "운영 주의:",
-        "언제 쓰나 / 언제 안 쓰나",
-        "사람이 편집하는, 작고, 자주 안 바뀌는 표",
-        "지금 만들고 있는 이 모델 자신",
-        "실제로 어떻게",
-        "SQL에 출력",
-        "출력 없음",
-        "매크로"
-      ],
-      "content_depth": 0.85,
+      "content_depth": 0.83,
       "importance": 5,
-      "depth": 0.67,
+      "depth": 0.87,
       "unanswered_questions": 0,
-      "learning_pressure": 1.64
-    },
-    "concept/dbt/02_dbt_advanced": {
-      "id": "concept/dbt/02_dbt_advanced",
-      "type": "concept",
-      "title": "dbt 증분 전략과 매크로 컨트랙트 심화",
-      "path": "_concept/dbt/02_dbt_advanced.md",
-      "status": "draft",
-      "tags": [
-        "dbt",
-        "incremental",
-        "macro",
-        "contract",
-        "data-engineering"
-      ],
-      "date": "2025-06-05",
-      "confidence": "high",
-      "mentioned_terms": [
-        "ref",
-        "source",
-        "dbt test",
-        "state",
-        "defer",
-        "--full-refresh",
-        "incremental",
-        "create or replace",
-        "append",
-        "insert",
-        "merge",
-        "delete+insert",
-        "ignore",
-        "fail",
-        "codegen",
-        "dbt deps",
-        "tests/generic/",
-        "pre-hook",
-        "post-hook",
-        "on-run-start",
-        "on-run-end",
-        "grants",
-        "unique",
-        "check",
-        "dbt docs",
-        "state:modified",
-        "--state",
-        "state:new",
-        "state:modified+",
-        "+state:modified",
-        "--defer",
-        "enforced",
-        "운영 규모에서 실제로 문제를 일으키는 지점",
-        "수정·삭제가 없고",
-        "파티션 단위 교체",
-        "파티션 전체",
-        "모든 컬럼",
-        "lookback",
-        "중복을 만들 수 있으므로",
-        "contract",
-        "재사용 단위로 뽑아내는 기준",
-        "`grants` config",
-        "빌드를 실패",
-        "정보성(informational)",
-        "test",
-        "버전으로 병행",
-        "exposure",
-        "\"이 대시보드가 의존하는 모델만\"",
-        "직전 실행의 산출물(manifest)",
-        "다른 환경(보통 운영)의 테이블로 해석",
-        "slim CI",
-        "커스텀 materialization"
-      ],
-      "content_depth": 1,
-      "importance": 3,
-      "depth": 0.73,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.83
+      "learning_pressure": 0.67
     },
     "concept/dbt/03_dbt_in_practice": {
       "id": "concept/dbt/03_dbt_in_practice",
@@ -663,53 +260,41 @@
       "confidence": "high",
       "mentioned_terms": [
         "dbt run",
-        "models/",
         "staging",
-        "view",
+        "marts",
         "intermediate",
         "ephemeral",
-        "marts",
-        "table",
-        "incremental",
-        "dbt run --target prod",
-        "target: dev",
-        "dataset",
-        "analytics",
-        "+ 모델",
-        "조합은 실제로는",
+        "view",
+        "dev",
+        "--target prod",
+        "method: oauth",
+        "dataset: analytics",
+        "+schema: marts",
+        "else",
+        "dbt test",
         "dbt build",
+        "build",
         "run",
         "test",
-        "+schema",
         "state:modified+",
-        "--defer --state",
-        "state:modified",
-        "defer",
-        "--state",
-        "model",
-        "model+",
-        "+model",
-        "+model+",
-        "@model",
-        "tag:daily",
-        "path:models/marts",
-        "astronomer-cosmos",
-        "dbt docs generate",
-        "dbt docs",
-        "exposures",
+        "--defer",
+        "var",
+        "--empty",
+        "ref()",
+        "source()",
+        "dbt build --target prod",
+        "dbt retry",
         "target/",
-        "구조 붕괴",
-        "환경 오염",
-        "검증 부재",
-        "디렉토리 = 규칙",
-        "target",
-        "변경분과 그 하류만 빌드",
-        "한 방에 다 돌릴지, 부분만 돌릴지",
-        "무엇이 스케줄을 쥐는지",
-        "태그와 그래프 셀렉터",
-        "멱등성",
-        "문서가 코드와 같은 저장소·같은 PR에 산다",
-        "구조화된 데이터"
+        "table",
+        "incremental",
+        "retries",
+        "tests:",
+        "relationships",
+        "arguments:",
+        "field",
+        "dbt docs generate",
+        "exposures",
+        "elementary"
       ],
       "content_depth": 1,
       "importance": 1,
@@ -717,54 +302,12 @@
       "unanswered_questions": 0,
       "learning_pressure": 0.1
     },
-    "concept/design-pattern/00_how_to_use_strategy_pattern": {
-      "id": "concept/design-pattern/00_how_to_use_strategy_pattern",
-      "type": "concept",
-      "title": "전략 패턴을 언제, 어떻게 사용할 것인가",
-      "path": "_concept/design-pattern/00_how_to_use_strategy_pattern.md",
-      "status": "complete",
-      "tags": [
-        "design-pattern"
-      ],
-      "date": "2024-01-31",
-      "confidence": "high",
-      "mentioned_terms": [
-        "ProviderManager",
-        "AuthenticationProvider",
-        "providers",
-        "authenticate",
-        "전략 패턴은 합성, 템플릿 메서드 패턴은 상속"
-      ],
-      "content_depth": 0.83,
-      "importance": 2,
-      "depth": 0.82,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.37
-    },
-    "concept/design-pattern/01_circuit_breaker": {
-      "id": "concept/design-pattern/01_circuit_breaker",
-      "type": "concept",
-      "title": "Circuit Breaker 적용기 1편",
-      "path": "_concept/design-pattern/01_circuit_breaker.md",
-      "status": "complete",
-      "tags": [
-        "design-pattern"
-      ],
-      "date": "2024-11-19",
-      "confidence": "high",
-      "mentioned_terms": [],
-      "content_depth": 0.8,
-      "importance": 1,
-      "depth": 0.81,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.2
-    },
     "concept/spark/01_structured_streaming": {
       "id": "concept/spark/01_structured_streaming",
       "type": "concept",
       "title": "Structured Streaming으로 스트림 처리하기",
       "path": "_concept/spark/01_structured_streaming.md",
-      "status": "draft",
+      "status": "complete",
       "tags": [
         "spark",
         "structured-streaming",
@@ -775,61 +318,31 @@
       "date": "2026-07-11",
       "confidence": "medium",
       "mentioned_terms": [
-        "tier",
-        "sum",
-        "count",
-        "min",
-        "max",
-        "avg",
-        "orders",
-        "value",
-        "readStream",
         "read",
-        "maxOffsetsPerTrigger",
+        "readStream",
+        "write",
+        "writeStream",
+        "value",
+        "StreamingQueryProgress",
+        "append",
         "update",
-        "read→write",
-        "readStream→writeStream",
-        "checkpointLocation",
+        "complete",
+        "AnalysisException",
+        "foreachBatch",
+        "startingOffsets",
+        "groupBy",
+        "v1",
+        "v2",
+        "failOnDataLoss=true",
         "processingTime=\"30 seconds\"",
         "availableNow=True",
-        "continuous=\"1 second\"",
-        "availableNow",
-        "outputMode(\"append\")",
-        "explain()",
-        "전체",
-        "직전 실행 이후 새로 도착한 데이터만",
-        "의미",
-        "배치 — 유한 테이블에 1회 실행",
-        "스트리밍 — 무한 테이블에 증분 실행",
-        "전체 데이터 크기",
-        "트리거당 새 데이터 크기 + 상태 크기",
-        "어떻게",
-        "append",
-        "새로 확정된",
-        "값이 바뀐",
-        "complete",
-        "Event time",
-        "Processing time",
-        "event time",
-        "확정(finalize)",
-        "offset 로그(WAL)",
-        "state store 스냅샷",
-        "checkpoint",
-        "마이크로배치(micro-batch)",
-        "상태 무한 증가",
-        "큰 상태와 GC",
-        "RocksDB state store",
-        "작은 파일 폭증",
-        "stream-stream 조인의 상태",
-        "checkpoint 스키마 변경",
-        "애초에 스트리밍이 필요한지",
-        "상태를 유한하게 유지하는 것"
+        "availableNow"
       ],
       "content_depth": 1,
       "importance": 3,
-      "depth": 0.63,
+      "depth": 0.83,
       "unanswered_questions": 0,
-      "learning_pressure": 1.13
+      "learning_pressure": 0.53
     },
     "concept/spark/02_spark_performance_tuning": {
       "id": "concept/spark/02_spark_performance_tuning",
@@ -846,293 +359,59 @@
       "date": "2026-07-14",
       "confidence": "medium",
       "mentioned_terms": [
-        "explain()",
-        "Exchange",
-        "OutOfMemoryError",
-        "http://<driver>:4040",
-        "cache()",
-        "persist()",
+        "collect()",
         "sum",
         "count",
-        "unpersist()",
+        "guest",
+        "unionByName",
+        "의 기본값이",
+        "PartitionFilters",
+        "PushedFilters",
+        "select(\"*\")",
+        "rebalance",
+        "coalesce(1)",
         "coalesce",
-        "repartition",
-        "broadcast",
-        "distinct",
-        "orderBy",
-        "가장 오래 걸린 Stage",
-        "Max ≫ Median",
-        "Reserved (~300MB)",
-        "Execution",
-        "Storage",
-        "디스크로 흘러넘친다(spill)",
-        "입력 파티션이 큼",
-        "셔플 후 파티션이 큼",
-        "Max task time ≫ Median",
-        "매번 처음부터 다시 계산한다",
-        "작은 파일 문제",
-        "Input Size와 태스크 수",
-        "UI를 보지 않고 튜닝",
-        "과도한 캐싱",
-        "모든 조인에 `broadcast` 강제",
-        "AQE를 끄고 수동 튜닝"
+        "repartition(1)",
+        "cache()",
+        "availableNow"
       ],
-      "content_depth": 0.92,
+      "content_depth": 0.75,
       "importance": 1,
-      "depth": 0.77,
+      "depth": 0.74,
       "unanswered_questions": 0,
-      "learning_pressure": 0.23
-    },
-    "concept/springboot/01_how_to_handle_transaction_event_listener_exception": {
-      "id": "concept/springboot/01_how_to_handle_transaction_event_listener_exception",
-      "type": "concept",
-      "title": "@TransactionalEventListener 예외처리 어떻게 해야할까",
-      "path": "_concept/springboot/01_how_to_handle_transaction_event_listener_exception.md",
-      "status": "complete",
-      "tags": [
-        "spring-boot",
-        "code-analysis"
-      ],
-      "date": "2024-02-21",
-      "confidence": "high",
-      "mentioned_terms": [
-        "Spring",
-        "@TransactionalEventListener",
-        "@EventListener",
-        "TransactionalEventListener",
-        "MyService",
-        "MyEvent",
-        "MyEventListenerA",
-        "MyEventListenerB",
-        "ApplicationEventPublisher",
-        "ApplicationEventMulicaster",
-        "event publisher",
-        "@Async",
-        "ApplicationEventMulticaster",
-        "executor",
-        "TransactionPhase",
-        "Event",
-        "에 의해서 해당 이벤트가 트랜잭션의 지정된 단계(",
-        "fallbackExecution()",
-        "AbstractionPlatformTxManager",
-        "trigger*",
-        "triggerAfterCompletion()",
-        "TransactionSynchronization",
-        "beforeCommit",
-        "afterCompletion",
-        "에서 전달받은",
-        "beforeCommit()",
-        "afterCommit()",
-        "caller",
-        "beforeCompletion()",
-        "afterCompletion()",
-        "PlatformSynchorization",
-        "afterCommit",
-        "default",
-        "after",
-        "afterRollback",
-        "예외를 잡아서",
-        "AsyncExceptionHandler",
-        "@TransactionEventListener",
-        "커밋, 롤백 상관없이 실행시킬 phase"
-      ],
-      "content_depth": 0.92,
-      "importance": 1,
-      "depth": 0.85,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.15
-    },
-    "concept/system-design/02_notification_system_design": {
-      "id": "concept/system-design/02_notification_system_design",
-      "type": "concept",
-      "title": "알림 서비스 시스템 디자인",
-      "path": "_concept/system-design/02_notification_system_design.md",
-      "status": "complete",
-      "tags": [
-        "system-design"
-      ],
-      "date": "2024-01-30",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "user",
-        "device",
-        "이라고 가정했을때,",
-        "DynamoDB",
-        "ElasticCache Redis",
-        "OpenSearch"
-      ],
-      "content_depth": 0.83,
-      "importance": 0,
-      "depth": 0.69,
-      "unanswered_questions": 0,
-      "learning_pressure": 0
-    },
-    "insight/essay/08_how_to_plan_a_dashboard": {
-      "id": "insight/essay/08_how_to_plan_a_dashboard",
-      "type": "insight",
-      "title": "쓰이는 대시보드를 기획한다는 것",
-      "path": "_insight/essay/08_how_to_plan_a_dashboard.md",
-      "status": "complete",
-      "tags": [
-        "bi",
-        "dashboard",
-        "analytics",
-        "planning",
-        "essay"
-      ],
-      "date": "2026-04-23",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "반복 소비가 확인된 질문",
-        "한 곳",
-        "점진적으로 노출",
-        "셀프서비스 BI로 각자 알아서 만들게 한다",
-        "대시보드의 본질은 시각화다",
-        "실시간일수록 좋다"
-      ],
-      "content_depth": 0.65,
-      "importance": 1,
-      "depth": 0.7,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.3
-    },
-    "tool/cloud/03_how_to_use_terraform": {
-      "id": "tool/cloud/03_how_to_use_terraform",
-      "type": "tool",
-      "title": "Terraform으로 인프라를 코드로 관리하기",
-      "path": "_tool/cloud/03_how_to_use_terraform.md",
-      "status": "writing",
-      "tags": [
-        "cloud",
-        "terraform",
-        "iac",
-        "gcp"
-      ],
-      "date": "2026-06-18",
-      "confidence": "medium",
-      "mentioned_terms": [
-        "terraform apply",
-        "resource \"<타입>\" \"<이름>\"",
-        "plan",
-        "-/+",
-        "prod destroy",
-        "dev",
-        "왜 Terraform인가",
-        "생성하지 않는다",
-        "디렉토리 분리"
-      ],
-      "content_depth": 1,
-      "importance": 1,
-      "depth": 0.7,
-      "unanswered_questions": 0,
-      "learning_pressure": 0.3
+      "learning_pressure": 0.26
     }
   },
   "edges": [
     {
-      "from": "adr/data-analytics/2026-001-ga4-analysis-checklist",
-      "to": "concept/data-analytics/06_ga4_data_model",
+      "from": "adr/data-engineering/2026-003-backfill-checklist",
+      "to": "concept/data-architect/03_medallion_advanced_patterns",
       "type": "references"
     },
     {
-      "from": "adr/data-analytics/2026-001-ga4-analysis-checklist",
-      "to": "concept/data-analytics/02_event_tracking_design",
+      "from": "adr/data-engineering/2026-003-backfill-checklist",
+      "to": "concept/data-engineering/00_how_to_use_dataform_well",
       "type": "references"
     },
     {
-      "from": "adr/data-analytics/2026-001-ga4-analysis-checklist",
-      "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-analytics/2026-002-metric-change-investigation-checklist",
-      "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-analytics/2026-002-metric-change-investigation-checklist",
-      "to": "adr/data-analytics/2026-001-ga4-analysis-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-analytics/2026-002-metric-change-investigation-checklist",
-      "to": "adr/data-engineering/2026-001-data-mart-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-001-data-mart-checklist",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-001-data-mart-checklist",
+      "from": "concept/bi/00_how_to_build_bi_dashboard",
       "to": "concept/data-architect/02_how_to_architect_medallion_well",
       "type": "references"
     },
     {
-      "from": "adr/data-engineering/2026-001-data-mart-checklist",
-      "to": "concept/dbt/04_dbt_operational_knowhow",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-002-feature-mart-checklist",
-      "to": "adr/data-engineering/2026-001-data-mart-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-002-feature-mart-checklist",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-003-backfill-checklist",
-      "to": "adr/data-engineering/2026-001-data-mart-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-003-backfill-checklist",
-      "to": "adr/data-engineering/2026-002-feature-mart-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-003-backfill-checklist",
-      "to": "concept/dbt/04_dbt_operational_knowhow",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-005-identify-data-domains",
-      "to": "adr/data-engineering/2026-004-store-monthly-dimensional-model",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-005-identify-data-domains",
-      "to": "adr/data-engineering/2026-001-data-mart-checklist",
-      "type": "references"
-    },
-    {
-      "from": "adr/data-engineering/2026-005-identify-data-domains",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
       "from": "concept/bi/00_how_to_build_bi_dashboard",
-      "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "concept/bi/00_how_to_build_bi_dashboard",
-      "to": "concept/data-analytics/00_how_to_design_funnel",
+      "to": "concept/data-architect/03_medallion_advanced_patterns",
       "type": "references"
     },
     {
       "from": "concept/data-architect/02_how_to_architect_medallion_well",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "extends"
+      "to": "concept/data-architect/03_medallion_advanced_patterns",
+      "type": "references"
     },
     {
       "from": "concept/data-architect/02_how_to_architect_medallion_well",
-      "to": "concept/data-architect/01_how_to_architect_medallion_well",
-      "type": "extends"
+      "to": "adr/data-engineering/2026-003-backfill-checklist",
+      "type": "references"
     },
     {
       "from": "concept/data-architect/03_medallion_advanced_patterns",
@@ -1141,22 +420,22 @@
     },
     {
       "from": "concept/data-architect/03_medallion_advanced_patterns",
-      "to": "concept/data-architect/01_how_to_architect_medallion_well",
-      "type": "extends"
+      "to": "adr/data-engineering/2026-003-backfill-checklist",
+      "type": "references"
     },
     {
       "from": "concept/data-engineering/00_how_to_use_dataform_well",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
+      "to": "concept/data-architect/02_how_to_architect_medallion_well",
+      "type": "references"
+    },
+    {
+      "from": "concept/data-engineering/00_how_to_use_dataform_well",
+      "to": "concept/data-architect/03_medallion_advanced_patterns",
       "type": "references"
     },
     {
       "from": "concept/data-engineering/01_lakehouse_table_formats",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
-      "type": "references"
-    },
-    {
-      "from": "concept/data-engineering/01_lakehouse_table_formats",
-      "to": "concept/spark/00_what_is_pyspark",
+      "to": "concept/data-engineering/02_file_and_memory_formats",
       "type": "references"
     },
     {
@@ -1165,54 +444,24 @@
       "type": "references"
     },
     {
-      "from": "concept/data-engineering/02_file_and_memory_formats",
-      "to": "concept/spark/00_what_is_pyspark",
-      "type": "references"
-    },
-    {
-      "from": "concept/dbt/01_dbt_core_features",
-      "to": "concept/dbt/00_what_is_dbt",
-      "type": "extends"
-    },
-    {
-      "from": "concept/dbt/02_dbt_advanced",
-      "to": "concept/dbt/01_dbt_core_features",
-      "type": "extends"
-    },
-    {
-      "from": "concept/dbt/02_dbt_advanced",
-      "to": "concept/dbt/00_what_is_dbt",
+      "from": "concept/dbt/03_dbt_in_practice",
+      "to": "concept/data-architect/02_how_to_architect_medallion_well",
       "type": "references"
     },
     {
       "from": "concept/dbt/03_dbt_in_practice",
-      "to": "concept/dbt/02_dbt_advanced",
-      "type": "extends"
-    },
-    {
-      "from": "concept/dbt/03_dbt_in_practice",
-      "to": "concept/dbt/01_dbt_core_features",
-      "type": "references"
-    },
-    {
-      "from": "concept/design-pattern/01_circuit_breaker",
-      "to": "concept/design-pattern/00_how_to_use_strategy_pattern",
+      "to": "adr/data-engineering/2026-003-backfill-checklist",
       "type": "references"
     },
     {
       "from": "concept/spark/01_structured_streaming",
-      "to": "concept/spark/00_what_is_pyspark",
-      "type": "extends"
-    },
-    {
-      "from": "concept/spark/01_structured_streaming",
-      "to": "concept/data-architect/00_what_is_medaliion_architecture",
+      "to": "concept/data-engineering/01_lakehouse_table_formats",
       "type": "references"
     },
     {
-      "from": "concept/spark/02_spark_performance_tuning",
-      "to": "concept/spark/00_what_is_pyspark",
-      "type": "extends"
+      "from": "concept/spark/01_structured_streaming",
+      "to": "adr/data-engineering/2026-003-backfill-checklist",
+      "type": "references"
     },
     {
       "from": "concept/spark/02_spark_performance_tuning",
@@ -1220,108 +469,51 @@
       "type": "references"
     },
     {
-      "from": "concept/springboot/01_how_to_handle_transaction_event_listener_exception",
-      "to": "concept/springboot/00_why_rollback_marked_transaction_is_unusable",
-      "type": "extends"
-    },
-    {
-      "from": "insight/essay/08_how_to_plan_a_dashboard",
-      "to": "adr/data-engineering/2026-001-data-mart-checklist",
+      "from": "concept/spark/02_spark_performance_tuning",
+      "to": "concept/data-engineering/01_lakehouse_table_formats",
       "type": "references"
     },
     {
-      "from": "insight/essay/08_how_to_plan_a_dashboard",
-      "to": "adr/data-engineering/2026-004-store-monthly-dimensional-model",
-      "type": "references"
-    },
-    {
-      "from": "insight/essay/08_how_to_plan_a_dashboard",
-      "to": "concept/data-analytics/03_metrics_framework",
-      "type": "references"
-    },
-    {
-      "from": "tool/cloud/03_how_to_use_terraform",
-      "to": "concept/cloud/03_vpc_for_pca",
-      "type": "implements"
-    },
-    {
-      "from": "tool/cloud/03_how_to_use_terraform",
-      "to": "concept/cloud/01_how_to_operate_iam_well",
+      "from": "concept/spark/02_spark_performance_tuning",
+      "to": "concept/data-engineering/02_file_and_memory_formats",
       "type": "references"
     }
   ],
   "content_mentioned_concepts": [
     {
-      "term": "incremental",
-      "count": 4,
+      "term": "--dry-run",
+      "count": 2,
       "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "append",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-architect/02_how_to_architect_medallion_well",
-        "concept/dbt/02_dbt_advanced",
-        "concept/spark/01_structured_streaming"
+        "adr/data-engineering/2026-003-backfill-checklist",
+        "concept/data-engineering/00_how_to_use_dataform_well"
       ]
     },
     {
       "term": "--full-refresh",
-      "count": 3,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "test",
-      "count": 3,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "LIMIT 10",
       "count": 2,
       "mentioned_by": [
-        "adr/data-analytics/2026-001-ga4-analysis-checklist",
-        "adr/data-engineering/2026-001-data-mart-checklist"
+        "adr/data-engineering/2026-003-backfill-checklist",
+        "concept/data-engineering/00_how_to_use_dataform_well"
       ]
     },
     {
-      "term": "unknown",
+      "term": "FULL OUTER JOIN",
       "count": 2,
       "mentioned_by": [
-        "adr/data-engineering/2026-001-data-mart-checklist",
-        "concept/data-architect/02_how_to_architect_medallion_well"
+        "adr/data-engineering/2026-003-backfill-checklist",
+        "concept/bi/00_how_to_build_bi_dashboard"
       ]
     },
     {
-      "term": "SUM(amount)",
+      "term": "LEAD()",
       "count": 2,
       "mentioned_by": [
         "concept/data-architect/03_medallion_advanced_patterns",
-        "concept/data-engineering/02_file_and_memory_formats"
+        "concept/data-engineering/00_how_to_use_dataform_well"
       ]
     },
     {
       "term": "ref()",
-      "count": 2,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/01_dbt_core_features"
-      ]
-    },
-    {
-      "term": "table",
       "count": 2,
       "mentioned_by": [
         "concept/data-engineering/00_how_to_use_dataform_well",
@@ -1337,7 +529,7 @@
       ]
     },
     {
-      "term": "staging",
+      "term": "table",
       "count": 2,
       "mentioned_by": [
         "concept/data-engineering/00_how_to_use_dataform_well",
@@ -1345,15 +537,7 @@
       ]
     },
     {
-      "term": "ref",
-      "count": 2,
-      "mentioned_by": [
-        "concept/data-engineering/00_how_to_use_dataform_well",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "intermediate",
+      "term": "incremental",
       "count": 2,
       "mentioned_by": [
         "concept/data-engineering/00_how_to_use_dataform_well",
@@ -1361,111 +545,15 @@
       ]
     },
     {
-      "term": "checkpoint",
+      "term": "ts",
       "count": 2,
       "mentioned_by": [
         "concept/data-engineering/01_lakehouse_table_formats",
-        "concept/spark/01_structured_streaming"
+        "concept/data-engineering/02_file_and_memory_formats"
       ]
     },
     {
-      "term": "source",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "unique",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "dbt build",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "run",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "check",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/01_dbt_core_features",
-        "concept/dbt/02_dbt_advanced"
-      ]
-    },
-    {
-      "term": "defer",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "dbt docs",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "state:modified",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "--state",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "state:modified+",
-      "count": 2,
-      "mentioned_by": [
-        "concept/dbt/02_dbt_advanced",
-        "concept/dbt/03_dbt_in_practice"
-      ]
-    },
-    {
-      "term": "sum",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/01_structured_streaming",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "count",
-      "count": 2,
-      "mentioned_by": [
-        "concept/spark/01_structured_streaming",
-        "concept/spark/02_spark_performance_tuning"
-      ]
-    },
-    {
-      "term": "explain()",
+      "term": "availableNow",
       "count": 2,
       "mentioned_by": [
         "concept/spark/01_structured_streaming",

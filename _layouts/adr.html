@@ -64,7 +64,8 @@ layout: default
     var QDRANT   = 'http://localhost:6333';
 
     var ADR_NODES = [
-        {% for adr in site.adr %}
+        {% assign public_adrs = site.adr | where: "public", true %}
+        {% for adr in public_adrs %}
         { title: {{ adr.title | jsonify }}, url: {{ adr.url | jsonify }},
           tags: {{ adr.tag | default: '' | split: ' ' | jsonify }} },
         {% endfor %}

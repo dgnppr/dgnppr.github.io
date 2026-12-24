@@ -8,7 +8,7 @@ toc     : true
 comment : true
 latex   : true
 status  : writing
-public  : true
+public  : false
 parent  : [[/cloud]]
 relations:
   - { type: implements, target: /concept/cloud/03_vpc_for_pca }

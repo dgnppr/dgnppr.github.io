@@ -7,7 +7,7 @@ tag        : data-domain domain-driven-design  data-modeling data-engineering
 status     : completed
 confidence : medium
 deciders   : dgnppr
-public     : true
+public     : false
 relations:
   - { type: references, target: adr/data-engineering/2026-004-store-monthly-dimensional-model }
   - { type: references, target: adr/data-engineering/2026-001-data-mart-checklist }

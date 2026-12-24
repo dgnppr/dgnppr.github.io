@@ -5,7 +5,7 @@ date       : 2026-07-04 00:00:00 +0900
 updated    : 2026-07-06 00:00:00 +0900
 tag        : feature-mart feature-engineering ml data-engineering checklist
 status     : accepted
-public     : true
+public     : false
 relations:
   - { type: references, target: adr/data-engineering/2026-001-data-mart-checklist }
   - { type: references, target: concept/data-architect/00_what_is_medaliion_architecture }

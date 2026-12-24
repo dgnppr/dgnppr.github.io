@@ -6,7 +6,7 @@ updated    : 2026-07-07 00:00:00 +0900
 tag        : metrics anomaly investigation data-analytics checklist
 status     : accepted
 deciders   : dgnppr
-public     : true
+public     : false
 confidence : high
 valid_from : 2026-07-07
 relations:

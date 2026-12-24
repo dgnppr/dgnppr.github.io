@@ -977,65 +977,6 @@
       }
     ]
   },
-  "data-architect/02_how_to_architect_medallion_well": {
-    "hash": "c3539c5a0bc819eff3a7937bb8164747",
-    "nodes": [
-      {
-        "id": "n1",
-        "label": "메달리언 배치 결정",
-        "type": "root"
-      },
-      {
-        "id": "n2",
-        "label": "Bronze: 적재만",
-        "type": "step"
-      },
-      {
-        "id": "n3",
-        "label": "Silver vs Gold 4규칙",
-        "type": "decision"
-      },
-      {
-        "id": "n4",
-        "label": "변환 원칙",
-        "type": ": step"
-      },
-      {
-        "id": "n5",
-        "label": ": practical patterns",
-        "type": "step"
-      },
-      {
-        "id": "n6",
-        "label": "안티패턴 회피",
-        "type": "end"
-      }
-    ],
-    "edges": [
-      {
-        "from": "n1",
-        "to": "n2"
-      },
-      {
-        "from": "n2",
-        "to": "n3",
-        "bidirectional": true
-      },
-      {
-        "from": "n3",
-        "to": "n4"
-      },
-      {
-        "from": "n4",
-        "to": "n5",
-        "bidirectional": true
-      },
-      {
-        "from": "n5",
-        "to": "n6"
-      }
-    ]
-  },
   "data-architect/04_what_is_ontology": {
     "hash": "41871800231c98ae821e05d60c325044",
     "nodes": [
@@ -1188,72 +1129,6 @@
       {
         "from": "n4",
         "to": "n5"
-      }
-    ]
-  },
-  "data-architect/03_medallion_advanced_patterns": {
-    "hash": "c97f1153546095e64fedf96f4bb333c5",
-    "nodes": [
-      {
-        "id": "n1",
-        "label": "메달리언 SQL 패턴",
-        "type": "root"
-      },
-      {
-        "id": "n2",
-        "label": "WAP (Staging 검증)",
-        "type": "step"
-      },
-      {
-        "id": "n3",
-        "label": "SCD Type 2 (이력행)",
-        "type": "step"
-      },
-      {
-        "id": "n4",
-        "label": "Late-Arriving Data",
-        "type": "step"
-      },
-      {
-        "id": "n5",
-        "label": "Identity Resolution",
-        "type": "step"
-      },
-      {
-        "id": "n6",
-        "label": "Gold 2-Tier (Metric/Mart)",
-        "type": "step"
-      },
-      {
-        "id": "n7",
-        "label": "안티패턴 증상 진단",
-        "type": ":end"
-      }
-    ],
-    "edges": [
-      {
-        "from": "n1",
-        "to": "n2"
-      },
-      {
-        "from": "n2",
-        "to": "n3"
-      },
-      {
-        "from": "n3",
-        "to": "n4"
-      },
-      {
-        "from": "n4",
-        "to": "n5"
-      },
-      {
-        "from": "n5",
-        "to": "n6"
-      },
-      {
-        "from": "n6",
-        "to": "n7"
       }
     ]
   },

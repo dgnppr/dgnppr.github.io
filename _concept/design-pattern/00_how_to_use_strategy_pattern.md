@@ -7,7 +7,7 @@ updated : 2024-01-31 00:00:00 +0900
 tag     : design-pattern
 toc     : true
 comment : true
-public  : true
+public  : false
 parent  : [[/design-pattern]]
 latex   : true
 status  : complete

@@ -5,7 +5,7 @@ date       : 2026-07-04 00:00:00 +0900
 updated    : 2026-07-06 00:00:00 +0900
 status     : accepted
 tag        : data-mart data-modeling data-engineering checklist
-public     : true
+public     : false
 relations:
   - { type: references, target: concept/data-architect/00_what_is_medaliion_architecture }
   - { type: references, target: concept/data-architect/02_how_to_architect_medallion_well }

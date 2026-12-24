@@ -2,7 +2,7 @@
 layout  : concept
 title   : 메달리언 레이어 무엇을 어디에 둘 것인가
 date    : 2026-06-23 00:00:00 +0900
-updated : 2026-06-23 00:00:00 +0900
+updated : 2026-12-25 00:00:00 +0900
 tag     : data-architect data-architecture design-pattern medallion
 toc     : true
 comment : true
@@ -10,319 +10,176 @@ public  : true
 parent  : [[/data-architect]]
 latex   : true
 status  : complete
-show-diagram: true
 relations:
-  - { type: extends, target: /concept/data-architect/00_what_is_medaliion_architecture }
-  - { type: extends, target: /concept/data-architect/01_how_to_architect_medallion_well }
+  - { type: references, target: /concept/data-architect/03_medallion_advanced_patterns }
+  - { type: references, target: /adr/data-engineering/2026-003-backfill-checklist }
 confidence     : medium
 ---
+
 * TOC
 {:toc}
 
-> 레이어의 정의를 알아도, 변환을 만들 때마다 *어느 레이어에 둘지*는 다시 판단해야 한다.
+Bronze, Silver, Gold의 정의를 외우는 데는 5분이면 된다. 막히는 건 그다음이다. 통화 환산은 Silver인가 Gold인가. 세션화는? 세 팀이 같이 쓰는 GMV는? 정의만으로는 답이 안 나온다.
 
-변환이 Silver인지 Gold인지, 검증은 어느 경계에 둘지, 같은 로직이 두 곳에 있어도 되는지를 판단하는 기준을 정리했다. Bronze, Silver, Gold의 정의는 알고 있다고 가정한다.
+이 글은 변환 하나를 놓고 어느 레이어에 둘지 정하는 기준을 다룬다. 레이어의 정의는 안다고 가정한다. 예시는 카드사가 매일 보내는 결제 원장 파일이고, SQL은 BigQuery 문법이다.
 
+## Bronze: 다시 받아도 되살릴 수 없는 것만 붙인다
 
+Bronze에는 원본과 적재 메타데이터만 둔다. 어떤 컬럼을 붙여도 되는지 헷갈리면 이렇게 물어보면 된다. 소스 파일을 다시 받았을 때 이 값을 복원할 수 있는가?
 
+`_ingested_at`, `_source_file`, `_batch_id`는 복원할 수 없다. 언제 어떤 파일로 들어왔는지는 적재하는 순간에만 알 수 있다. 그래서 붙인다. 상태 코드 변환이나 금액 보정은 원본만 있으면 언제든 다시 계산할 수 있다. 그래서 Bronze에서 하지 않는다.
 
----
+### 원본을 거르지 않는다
 
-## 레이어 책임 경계: 판단 기준
-
-경계가 모호하면 같은 변환이 두 곳에 생겨 숫자가 달라지고, 소스 하나가 바뀌면 어디까지 고쳐야 하는지 알기 어렵다. 그래서 경계를 정하는 규칙을 둔다.
-
-### Bronze에 둘 것: 복원 가능성 기준
-
-Bronze 판단 기준은 질문 하나로 정리할 수 있다.
-
-<div class="callout-note">
-소스를 못 받았을 때 이 정보를 복원할 수 있는가? 복원이 불가능한 적재 메타데이터만 Bronze에 두고, 변환은 절대 두지 않는다.
-</div>
-
-`_ingested_at`, `_source_file`, `batch_id`는 소스를 다시 받아도 복원되지 않는다. "이 행이 언제, 어떤 파일로 들어왔는가"는 적재 순간에만 알 수 있는 사실이기 때문이다. 그래서 Bronze에 둔다. 반대로 변환은 소스만 있으면 언제든 다시 만들 수 있으므로, Bronze에 두는 순간 재처리 복원력만 잃는다.
-
-Bronze는 적재 방식에서도 문제가 자주 생긴다. 카드사 결제 데이터를 예로 들어 보자. 카드사 FTP 원장 파일(`landing.card_transactions_raw`)을 받아 `bronze.card_transactions`에 적재하는데, 네트워크 장애로 같은 배치 파일이 두 번 전송됐다. `append`로 적재했다면 같은 거래가 두 벌 쌓인다. 그 위에서 집계하는 모든 지표가 두 배로 부풀어 오른다.
+원장에 금액이 음수인 행이 섞여 있다고 하자. 적재하면서 `WHERE amount > 0`을 붙이고 싶어진다.
 
 ```sql
--- ✗ 재시도 시 중복 누적
+-- 이렇게 하면 안 된다
 INSERT INTO `proj.bronze.card_transactions`
-SELECT *, CURRENT_TIMESTAMP() AS _ingested_at
-FROM `proj.landing.card_transactions_raw`;
+SELECT * FROM `proj.landing.card_transactions_raw`
+WHERE amount > 0;
 ```
 
-`MERGE`는 키로 맞춰 멱등하게 동작하므로, 같은 배치를 다시 돌려도 이미 들어온 거래는 건너뛴다.
+음수 행은 오류일 수도 있고, 카드사가 부분취소를 음수로 표현한 것일 수도 있다. 적재 시점에는 구분할 근거가 없다. 나중에 정산 담당자가 "우리 건수가 카드사 원장보다 적다"고 물어올 때, 걸러낸 행이 어디에도 없으면 답할 수가 없다. 전량을 넣고 판단은 Silver에 맡긴다.
+
+### 같은 파일이 두 번 와도 결과가 같아야 한다
+
+네트워크 장애로 같은 원장 파일이 두 번 전송되는 일은 흔하다. `INSERT`로만 적재하면 거래가 두 벌 쌓이고, 위쪽 지표가 전부 두 배가 된다. 키를 맞춰 `MERGE`하면 막을 수 있다.
 
 ```sql
--- ✓ 같은 배치 재시도 → 동일 결과
 MERGE `proj.bronze.card_transactions` T
 USING (
-  SELECT *, @batch_id AS _batch_id, CURRENT_TIMESTAMP() AS _ingested_at
+  SELECT txn_id, card_no, amount, status, txn_at, _source_file
   FROM `proj.landing.card_transactions_raw`
   WHERE _batch_id = @batch_id
 ) S
-ON T.txn_id = S.txn_id AND T._batch_id = S._batch_id
+ON  T._batch_id = @batch_id
+AND T.txn_id    = S.txn_id
+AND T.status    = S.status
 WHEN NOT MATCHED THEN
-  INSERT (txn_id, card_no, amount, status, txn_at, _batch_id, _ingested_at)
-  VALUES (S.txn_id, S.card_no, S.amount, S.status, S.txn_at, S._batch_id, S._ingested_at);
+  INSERT (txn_id, card_no, amount, status, txn_at, _source_file, _batch_id, _ingested_at)
+  VALUES (S.txn_id, S.card_no, S.amount, S.status, S.txn_at, S._source_file,
+          @batch_id, CURRENT_TIMESTAMP());
 ```
 
-`_batch_id`와 `_ingested_at`은 둘 다 복원 불가능한 적재 메타이므로 Bronze에 둘 자격이 있고, 동시에 멱등 MERGE의 키로도 쓰인다. (이 멱등성 원칙은 뒤의 "멱등성과 MERGE"에서 일반 형태로 다시 다룬다.)
+이 쿼리가 멱등한지는 `@batch_id`를 어떻게 만드느냐에 달렸다. 적재할 때마다 새 UUID를 발급하면 두 번째 전송은 다른 배치로 취급되고, 거래는 다시 두 벌이 된다. `cardA_20260623_01`처럼 카드사, 영업일, 회차로 만들어서 같은 파일이면 항상 같은 값이 나와야 한다. 같은 이유로 `_ingested_at`을 매칭 키에 넣으면 안 된다. 적재할 때마다 값이 달라지기 때문이다.
 
-### Silver와 Gold를 가르는 네 가지 룰
+키에 `status`를 넣은 이유는 승인과 취소가 같은 `txn_id`로 들어오는 원장이 있어서다. 빼면 취소 행이 조용히 버려진다. 자기 소스에서 한 행을 유일하게 만드는 조합이 무엇인지는 원장 명세로 확인해야 한다.
 
-더 판단하기 어려운 것은 Silver와 Gold의 경계다. 대부분의 경우는 아래 네 가지 규칙으로 판단할 수 있다.
+## Silver와 Gold: 네 가지 질문
 
-**룰 A — 소비처가 둘 이상이면 Silver, 하나뿐이면 Gold 후보.** 여러 마트가 같은 변환 결과를 본다면 Silver에 한 번 두고 공유한다. 소비처가 하나뿐이면 그 마트 안(Gold)에 둬도 된다. 다시 쓰이는지를 기준으로 나누는 것이다.
+여기서부터 판단이 갈린다. 네 가지를 물어보면 대부분 정리된다.
 
-**룰 B — "무엇인가"는 Silver, "얼마인가"는 Gold.** "이 주문은 완료다", "이 둘은 같은 고객이다"처럼 사실과 엔티티를 맞추는 일은 Silver에서 한다. "어제 매출이 얼마다"처럼 집계해서 지표를 만드는 일은 Gold에서 한다.
+**A. 쓰는 곳이 몇 군데인가.** 여러 마트가 같은 결과를 본다면 Silver에 한 번만 둔다. 한 군데뿐이면 그 마트 안에 둬도 된다.
 
-**룰 C — 비즈니스 정의가 바뀔 때 함께 바뀌어야 하면 Gold.** 부서마다 다르게 정의되고 분기마다 바뀌는 로직은 Gold에 둔다. 정의 변동을 Silver가 떠안으면 모든 소비처가 흔들린다.
+**B. "무엇인가"인가, "얼마인가"인가.** "이 결제는 취소됐다", "이 둘은 같은 고객이다"는 사실을 맞추는 일이라 Silver다. "이번 달 취소율은 3%다"는 세는 일이라 Gold다.
 
-**룰 D — 조인이 엔티티 통합이면 Silver, 와이드 테이블 조립이면 Gold.** 흩어진 식별자를 하나로 묶는 조인은 Silver에 두고, 분석하기 편하도록 차원을 옆으로 붙이는 조인은 Gold에 둔다.
+**C. 비즈니스 정의가 바뀌면 같이 바뀌는가.** 부서마다 다르거나 분기마다 손보는 로직이면 Gold다. Silver에 넣으면 정의가 바뀔 때마다 모든 하류가 영향을 받는다.
 
-이 규칙을 실제 변환에 적용하면 아래 표와 같다.
+**D. 조인이 신원을 합치는가, 화면을 조립하는가.** 흩어진 고객 번호를 하나로 묶는 조인은 Silver, 분석하기 편하게 차원을 옆에 붙이는 조인은 Gold다.
 
-| 변환 예시 | B | S | G | 근거 |
-|----------|:-:|:-:|:-:|------|
-| 적재 시각 부착 | O | | | 복원 불가 메타 |
-| 통화 환산(정합) | | O | | 사실 정합(B) |
-| 결측 보정 | | O | | 엔티티 정합(B) |
-| 세션화 | | O | | 사실 재구성(B) |
-| 고객 식별자 통합 | | O | | 엔티티 통합(D) |
-| 일별 누적합·KPI | | | O | "얼마"(B) |
-| 부서별 마트 로직 | | | O | 정의 변동(C) |
-
-빈칸은 "그 레이어에 두면 안 됨"이 아니라 "주 위치가 아님"을 뜻한다. B=Bronze, S=Silver, G=Gold, 괄호 안은 적용 룰이다.
-
-앞의 카드 결제 시나리오에 룰 B를 적용해 보자. "이 결제가 취소됐는가"는 거래에 대한 **사실 정합**이다. 카드사마다 다른 취소 코드(`CNCL`, `CNCL_REQ`)를 하나의 표준 상태로 통합하는 일은 "무엇인가"이므로 Silver다. 반면 "이번 달 취소율"은 그 사실 위에서 세는 **집계**이므로 "얼마인가", 곧 Gold다.
+카드 결제에 적용하면 이렇게 나뉜다.
 
 ```sql
--- ✓ Silver: 취소 여부 표준화 (사실 — 룰 B: "무엇인가")
+-- Silver: 카드사마다 다른 코드를 하나로 맞춘다 (B: 무엇인가)
+CREATE OR REPLACE TABLE `proj.silver.transactions` AS
 SELECT
   txn_id,
-  CASE status
-    WHEN 'CNCL' THEN 'cancelled'
-    WHEN 'CNCL_REQ' THEN 'cancelled'   -- 카드사별 코드 통합
-    WHEN 'APPR' THEN 'approved'
+  txn_at,
+  CASE
+    WHEN status IN ('CNCL', 'CNCL_REQ') THEN 'cancelled'
+    WHEN status = 'APPR'                THEN 'approved'
     ELSE 'unknown'
   END AS txn_status,
   amount
-FROM `proj.bronze.card_transactions`;
+FROM `proj.bronze.card_transactions`
+-- 같은 거래의 승인·취소 행 중 마지막 상태만 남긴다
+QUALIFY ROW_NUMBER() OVER (PARTITION BY txn_id ORDER BY txn_at DESC, _ingested_at DESC) = 1;
 
--- ✓ Gold: 취소율 집계 (지표 — 룰 B: "얼마인가")
+-- Gold: 센다 (B: 얼마인가)
 SELECT
-  DATE(txn_at) AS dt,
-  COUNTIF(txn_status = 'cancelled') / COUNT(*) AS cancel_rate
+  DATE(txn_at, 'Asia/Seoul') AS dt,
+  SAFE_DIVIDE(COUNTIF(txn_status = 'cancelled'), COUNT(*)) AS cancel_rate
 FROM `proj.silver.transactions`
 GROUP BY dt;
 ```
 
-룰 A도 같은 시나리오에서 갈린다. 카드번호 마스킹은 리스크팀과 마케팅팀이 **모두** 보는 변환이므로 Silver에 한 번 두고 공유한다(소비처 둘 이상). 반면 일별 VIP 지출 집계는 마케팅 마트 하나만 쓰므로 그 마트 안(Gold)에 둔다(소비처 하나).
+`CNCL_REQ`를 취소로 볼지는 따져 볼 문제다. 요청만 되고 아직 확정되지 않은 건을 취소로 세는지는 회계와 합의해야 한다. 이런 결정은 코드에 주석으로라도 남겨 둔다.
 
+### 질문끼리 답이 다를 때
 
+네 질문이 서로 다른 답을 주는 경우가 있다. 실제로 논쟁이 되는 건 이런 변환들이다.
 
----
+| 변환 | 갈리는 지점 | 결론 |
+|------|------------|------|
+| 세 마트가 같이 쓰는 GMV | A는 Silver, B는 Gold | Gold. 단 마트마다 만들지 않고 공용 지표 테이블로 한 번만 정의한다 |
+| 통화 환산 | 환율 기준이 하나인가 | 거래일 환율로 고정이면 Silver. 월말 환율 같은 회계 기준이 따로 있으면 그쪽은 Gold |
+| 세션화 | 30분이라는 기준을 모두 받아들이는가 | 합의됐으면 Silver. 마케팅과 프로덕트가 다른 값을 쓰면 Silver에는 원본 이벤트만 두고 Gold에서 각자 자른다 |
+| VIP 여부 | 사실처럼 보이지만 정의다 | 멤버십 시스템이 부여한 등급이면 Silver. "최근 90일 50만 원 이상"처럼 우리가 계산하는 기준이면 Gold |
 
-## 레이어 간 데이터 흐름과 변환 원칙
+부딪히면 B와 C를 먼저 본다. A는 저장 위치를 줄이는 기준이고, B와 C는 정의가 바뀔 때 어디까지 고쳐야 하는지를 정하는 기준이다. 나중에 비용이 큰 쪽은 후자다. GMV는 쓰는 곳이 셋이어도 "얼마"이고 정의가 바뀔 수 있으니 Gold에 둔다. 공용 지표 테이블을 어떻게 나누는지는 [메달리언 실전 패턴과 안티패턴](/concept/data-architect/03_medallion_advanced_patterns/)의 Gold 2-Tier에서 다룬다.
 
-레이어를 잘 나눠도 데이터가 흐르는 방식이 어긋나면 경계는 무너진다. 흐름에는 세 가지 원칙이 있다.
+## 레이어 사이로 데이터를 흘릴 때
 
-### 단방향 의존성
+### 역방향 참조와 건너뛰기
 
-의존성은 항상 한 방향으로만 흘러야 한다. Gold의 결과를 Silver가 다시 참조하는 순간 순환이 생기고, 무엇을 먼저 돌려야 하는지 알 수 없어진다.
+의존은 Bronze, Silver, Gold 순서로만 흐른다. Gold에서 계산한 고객 등급을 Silver의 고객 테이블이 다시 읽으면 순환이 생긴다. 무엇을 먼저 돌려도 한쪽은 어제 값을 보고, 재처리 순서에 따라 결과가 달라진다. 이럴 때는 등급 계산을 별도 테이블로 빼서 양쪽이 그걸 읽게 한다.
 
-```text
-정상:    Bronze → Silver → Gold
+Gold가 Silver를 건너뛰고 Bronze를 읽는 것도 막아야 한다. 리포트 하나가 급해서 `bronze.card_transactions`의 `status`를 바로 집계했다고 하자. 카드사가 코드 체계를 바꾸면 Silver를 읽는 마트들은 `CASE` 문 하나만 고치면 되는데, 이 리포트는 에러도 없이 틀린 숫자를 낸다. Gold 쿼리의 `FROM`에 `bronze`가 들어가면 CI에서 실패하게 해 두는 편이 리뷰에서 찾는 것보다 확실하다.
 
-스파게티: Bronze → Silver → Gold
-                  ↑__________↓   ← 역참조 = 순환
-```
+### 증분 처리에서 새는 행
 
-순환은 재처리 순서를 비결정적으로 만든다. 어느 쪽을 먼저 갱신해도 다른 쪽이 옛 값을 본다.
-
-### 변환 위치 단일화
-
-> 같은 변환이 두 레이어에 보이면, 둘 중 하나는 틀린 위치다.
-
-같은 표준화나 같은 집계가 Silver와 Gold 양쪽에 나타나면 정의가 갈라진다. 처음엔 같은 값을 내다가, 한쪽만 수정되는 순간 두 숫자가 어긋난다. 변환은 한 곳에만 둔다.
-
-### 멱등성과 MERGE
-
-재처리에 강하려면 같은 입력을 두 번 넣어도 결과가 같아야 한다. `append`는 중복을 쌓지만, `MERGE`는 키로 맞춰 멱등하게 동작한다.
+데이터가 커지면 매번 전부 다시 만들 수 없어서, 마지막으로 처리한 시각 이후만 읽게 된다.
 
 ```sql
-MERGE `proj.bronze.events` T
-USING `proj.landing.events` S
-ON  T.event_id = S.event_id
-AND T._ingested_at = S._ingested_at
-WHEN NOT MATCHED THEN
-  INSERT (event_id, payload, _ingested_at)
-  VALUES (S.event_id, S.payload, S._ingested_at);
+WHERE _ingested_at > (SELECT MAX(_ingested_at) FROM `proj.silver.transactions_raw`)
 ```
 
-`WHEN NOT MATCHED THEN INSERT`만 두면 이미 들어온 행은 건너뛴다. 같은 배치를 다시 돌려도 아무 일도 일어나지 않는다.
+이 조건에는 구멍이 있다. 적재 잡 두 개가 동시에 돌면 먼저 시작한 잡이 나중에 커밋할 수 있다. 10:00에 시작해 10:07에 커밋한 행의 `_ingested_at`은 10:00이다. 그사이 10:05짜리 행까지 이미 처리했다면 10:00 행은 다시는 읽히지 않는다. 범위를 한두 시간 겹쳐 읽고 키로 `MERGE`하면 막을 수 있다. 겹친 만큼 더 읽지만 결과는 같다.
 
-### 증분 처리와 전체 재처리
+로직을 바꿔서 과거까지 새로 계산해야 한다면 증분이 아니라 백필 문제다. 이때 확인할 것은 [백필 체크리스트](/adr/data-engineering/2026-003-backfill-checklist/)에 따로 정리했다.
 
-매번 전부 다시 만들면 비용이 감당되지 않는다. 바뀐 부분만 처리하는 증분과, 통째로 다시 만드는 전체 재처리 중 하나를 고른다. 증분의 기준점은 마지막으로 처리한 지점을 가리키는 하이워터마크(high-watermark)다.
+## 품질 검사를 어디에 거는가
 
-| 기준 | 증분 | 전체 재처리 |
-|------|------|------------|
-| 워터마크 | `_ingested_at` 하이워터마크 | 불필요 |
-| 비용·지연 | 낮음 | 높음 |
-| 멱등 보장 | MERGE 키 필요 | 자연 멱등 |
-| 적합 상황 | 대용량·고빈도 | 로직 변경·소량 |
+검사는 다음 레이어로 넘어가기 직전에 건다. 이미 적재한 뒤에 검사하면, 실패를 알았을 때는 하류가 그 데이터를 읽은 뒤일 수 있다.
 
-대용량·고빈도 파이프라인은 증분, 로직을 바꿔 과거까지 다시 만들어야 할 땐 전체 재처리다.
-
-
-
----
-
-## 실전 패턴과 안티패턴
-
-실무에서는 원칙이 지켜지거나 깨지는 모습이 몇 가지로 반복된다. 이름을 붙여 카탈로그로 만들면 자기 코드에서 알아볼 수 있다.
-
-먼저 반복해서 쓸 만한 패턴들이다.
-
-| 패턴 | 무엇을 해결 | 핵심 처방 |
-|------|-------------|-----------|
-| Quarantine | 나쁜 데이터가 흐름을 막음 | 격리 테이블로 분리, 흐름 유지 |
-| Staging/Landing 분리 | 적재와 보존이 혼재 | landing → bronze 2단 |
-| Gold 2단 분할 | 지표 정의 표류 | metric(원자) + mart(조립) |
-| Conformed Dimension | 차원 정의 불일치 | 여러 Silver가 공유하는 표준 차원 |
-
-**Conformed Dimension**은 Kimball 차원 모델링 용어로, 여러 팩트 테이블·데이터 마트에서 **동일하게 해석되는 공유 차원**이다. 같은 `날짜`·`고객` 차원을 마트마다 따로 만들면 정의가 갈라지므로, 표준 차원 하나를 만들어 공유한다.
-
-아래는 안티패턴이다. 겉으로 드러나는 증상으로 적었다.
-
-| 안티패턴 | 증상 | 처방 |
-|----------|------|------|
-| Bronze 오염 | 재처리할 원본이 사라짐 | 변환을 Silver로 |
-| 로직 표류 | 같은 KPI 숫자가 마트마다 다름 | Gold 2단 분할 |
-| 스파게티 DAG | 레이어 간 양방향 참조 순환 | 단방향 강제 |
-| 과잉 계층화 | 소비처 1개에 4계층 | 계층 축소 |
-| God-Silver | 집계가 Silver로 새어듦 | 경계 룰 B 적용 |
-
-특히 **God-Silver**는 "여기까지 온 김에 집계도 해두자"는 유혹에서 시작된다. 룰 B("얼마인가는 Gold")를 어기는 순간 Gold 경계가 무너지고, 집계 정의가 Silver에 박혀 모든 소비처가 그것에 묶인다.
-
-카드 결제 파이프라인에서 가장 흔히 밟는 안티패턴은 **Bronze 오염**이다. 적재 단계에서 음수 금액(`-1` 같은 오류 데이터)을 미리 걸러내고 싶은 생각이 들기 쉽다. 하지만 Bronze에서 필터링하면 원본이 영구 소실되고, 나중에 "왜 우리 건수가 카드사 원장과 다른가"라는 정산 분쟁이 터졌을 때 복원할 근거가 사라진다.
+어떤 검사가 실패했을 때 무엇을 할지는 둘 중 하나다. 전체를 멈추거나, 문제 행만 빼고 진행한다. 기준은 그 문제가 숫자를 얼마나 틀리게 만드느냐다. `txn_id`가 비었거나 중복이거나 모르는 상태 코드가 들어왔다면 취소율과 매출을 믿을 수 없으니 멈춘다. 가맹점 업종이 비어 있는 정도라면 그 행만 따로 빼 두고 나머지는 보낸다.
 
 ```sql
--- ✗ Bronze에서 필터 → 원본 소실, 원장 대조 불가
-INSERT INTO `proj.bronze.card_transactions`
-SELECT * FROM `proj.landing.card_transactions_raw`
-WHERE amount > 0;   -- 음수 원본이 영구 소실됨
-
--- ✓ Bronze는 전량 보존, 음수 격리는 Silver에서
-INSERT INTO `proj.bronze.card_transactions`
-SELECT * FROM `proj.landing.card_transactions_raw`;  -- 전량 보존
-
-INSERT INTO `proj.silver.transactions_quarantine`
-SELECT *, 'negative_amount' AS _reason
-FROM `proj.bronze.card_transactions`
-WHERE amount < 0;
-```
-
-또 하나는 **스파게티 DAG**의 변종으로, Gold가 Silver를 건너뛰고 Bronze를 직접 참조하는 경우다. 리스크 리포트가 표준화를 우회해 `bronze.card_transactions`의 원본 `status`를 직접 집계하면, 카드사가 status 코드 체계를 바꾸는 날 리포트 전체가 에러 없이 틀려진다. Silver가 흡수했어야 할 소스 변경이 Gold까지 그대로 새어 나오기 때문이다.
-
-```sql
--- ✗ Gold가 Bronze 직접 참조 (Silver 우회)
-SELECT status, COUNT(*) AS cnt
-FROM `proj.bronze.card_transactions`   -- ← 표준화 안 된 원본 코드
-WHERE DATE(txn_at) = CURRENT_DATE()
-GROUP BY status;
-
--- ✓ Gold는 Silver만 참조 (표준화 완료된 상태)
-SELECT txn_status, COUNT(*) AS cnt
-FROM `proj.silver.transactions`
-WHERE DATE(txn_at) = CURRENT_DATE()
-GROUP BY txn_status;
-```
-
-
-
----
-
-## 데이터 품질 보장 전략: 계약으로서의 경계
-
-DQ를 개별 검사의 모음으로만 보면 검사가 여기저기 흩어지기 쉽다. 레이어 경계를 **데이터 계약(data contract)의 검증 지점**으로 보면, 어떤 검사를 어디에 둘지가 분명해진다.
-
-> 레이어 경계는 곧 데이터 계약이다. 계약을 어긴 데이터는 다음 층으로 넘어가지 못한다.
-
-검사 유형마다 자연스러운 경계가 있다.
-
-| 검사 유형 | 어느 경계 | 예시 |
-|-----------|-----------|------|
-| 스키마 | 진입(Bronze 전) | 컬럼·타입 |
-| 완전성 | Silver 적재 후 | null·중복 |
-| 유효성 | Silver | 도메인·범위 |
-| 정합성 | Silver | 참조 무결성 |
-| 적시성 | 경계 공통 | freshness |
-| 분포 | Gold 전 | 이상 탐지 |
-
-검사가 실패했을 때의 정책도 둘로 갈린다. 멈출 것인가, 격리하고 흘릴 것인가.
-
-| 정책 | fail-fast | warn-and-quarantine |
-|------|-----------|---------------------|
-| 동작 | 위반 시 즉시 중단 | 위반 행만 격리, 나머지 진행 |
-| 지키는 것 | 정확성 | 가용성 |
-| 위험 | 정상 데이터까지 멈춤 | 격리 테이블 방치 |
-| 적합 | 핵심 지표(매출) | 부가 지표 |
-
-핵심 지표는 fail-fast, 부가 지표는 warn-and-quarantine처럼 **중요도에 따라 섞는다.** 예를 들어 환율의 적시성(freshness)이 깨지면 환산 결과가 통째로 틀어지므로 fail-fast가 맞고, 세션 길이 분포가 평소와 다른 정도는 격리해 두고 살펴봐도 된다.
-
-카드 결제 파이프라인에서는 이 둘이 더 뚜렷하게 갈린다. 금융 규제상 음수 금액·중복 `txn_id`·미표준화 상태(`unknown`)는 정확성이 곧 컴플라이언스이므로 **즉시 차단(fail-fast)** 한다. 위반이 하나라도 있으면 Gold 갱신 자체를 멈춘다. 반면 가맹점 분류 코드가 비어 있는 정도는 지표를 완전히 무효화하지는 않으므로, 해당 행만 **격리(quarantine)** 하고 나머지는 흘려보낸다.
-
-```sql
--- Silver 적재 후 계약 검증
-DECLARE violations INT64;
-SET violations = (
-  SELECT COUNT(*) FROM `proj.silver.transactions`
-  WHERE DATE(txn_at) = CURRENT_DATE()
-    AND (amount < 0 OR txn_status = 'unknown' OR txn_id IS NULL)
-);
-
-IF violations > 0 THEN
-  -- ✓ 핵심 지표: fail-fast (금융 규제 준수)
-  CALL `proj.utils.raise_alert`('silver_dq_violation',
-    FORMAT('%d 건 DQ 계약 위반 — Gold 갱신 중단', violations));
+-- staged: 이번 배치를 변환해 둔 임시 테이블. 아직 silver에 반영하지 않았다
+IF EXISTS (
+  SELECT 1 FROM `proj.silver._staged_transactions`
+  WHERE txn_id IS NULL OR txn_status = 'unknown'
+) OR EXISTS (
+  SELECT txn_id FROM `proj.silver._staged_transactions`
+  GROUP BY txn_id HAVING COUNT(*) > 1
+) THEN
+  RAISE USING MESSAGE = 'silver.transactions: 식별자 누락·중복 또는 미등록 상태 코드';
 END IF;
 
--- ✓ 부가 지표: quarantine (가맹점 미지 코드)
+-- 업종 누락은 격리하고, 나머지는 진행한다
 INSERT INTO `proj.silver.transactions_quarantine`
-SELECT *, 'unknown_merchant' AS _reason, CURRENT_TIMESTAMP() AS _quarantined_at
-FROM `proj.silver._staged`
+SELECT *, 'merchant_category_missing' AS _reason, CURRENT_TIMESTAMP() AS _quarantined_at
+FROM `proj.silver._staged_transactions`
 WHERE merchant_category IS NULL;
 ```
 
-스키마가 바뀌어 미지의 코드나 신규 컬럼이 들어오는 경우는 계약 위반으로 잡아 알람을 띄운다. 이때 검증 도구가 등장한다.
+`RAISE`는 스크립트를 거기서 끝낸다. 알림만 보내고 다음 문장으로 넘어가면 검사를 한 의미가 없다.
 
-<div class="callout-info">
-Great Expectations, dbt test, BigQuery <code>ASSERT</code> 등은 검증을 표현하는 <strong>예시 도구</strong>일 뿐이다. 버전별 동작과 정확한 문법은 각 도구의 공식 문서를 확인하라.
-</div>
+격리 테이블은 만들어 놓고 아무도 안 보는 경우가 많다. 건수가 며칠째 늘고 있어도 모른다. 최소한 일별 격리 건수에 알림을 걸고, 누가 처리할지 이름을 정해 둔다. 그럴 사람이 없다면 격리하지 말고 멈추는 편이 낫다.
 
----
+## 세 단계가 다 필요한가
 
-## 마무리: 설계 결정 체크리스트
+소스가 하나고 쓰는 마트도 하나라면 Silver가 `SELECT *`에 가까워진다. 그럴 때는 Bronze와 Gold만 두고 시작해도 된다. 두 번째 소비처가 생기거나 소스가 하나 더 붙는 시점에 공통 부분을 Silver로 뺀다. 반대로 Bronze는 처음부터 있어야 한다. 원본은 나중에 만들 수 없다.
 
-변환을 추가하기 전에는 다음 여섯 가지를 위에서부터 확인한다.
+변환을 추가할 때 확인하는 순서를 적으면 이렇다.
 
-- [ ] 이 변환이 실패하면 원본에서 복원 가능한가? (복원이 불가능한 적재 메타만 Bronze)
-- [ ] 소비처가 둘 이상인가? (그렇다면 Silver)
-- [ ] "무엇인가"가 아니라 "얼마인가"인가? (집계와 지표면 Gold)
-- [ ] 비즈니스 정의가 바뀌면 이 코드도 바뀌어야 하는가? (그렇다면 Gold)
-- [ ] DAG 방향이 단방향(→)이고 역참조가 없는가? (없어야 정상)
-- [ ] 이 지표 정의가 이미 다른 Gold에 존재하는가? (있다면 한 곳으로 통합)
-
-
-
-다음에는 데이터의 출처와 흐름을 추적하는 거버넌스와 데이터 리니지를 다룰 예정이다.
-
----
+1. 원본만으로 다시 만들 수 있는 값인가. 그렇다면 Bronze에 두지 않는다.
+2. 세는 일인가, 정의가 바뀔 수 있는가. 둘 중 하나라도 그렇다면 Gold다.
+3. 같은 지표가 이미 다른 Gold에 있는가. 있으면 새로 만들지 말고 그걸 읽는다.
+4. 나머지는 Silver다. 쓰는 곳이 하나뿐이면 마트 안에 둬도 된다.
 
 ## 참고
 
-- Kimball & Ross, *The Data Warehouse Toolkit* (Wiley) — Conformed Dimension과 차원 모델링
-- Databricks, *What is the Medallion Lakehouse Architecture?* — 레이어 원형 정의
+- Databricks, [What is a medallion architecture?](https://www.databricks.com/glossary/medallion-architecture)
+- Google Cloud, [BigQuery procedural language: RAISE](https://cloud.google.com/bigquery/docs/reference/standard-sql/procedural-language)

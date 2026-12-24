@@ -2,7 +2,7 @@
 layout      : concept
 title       : 파일과 메모리 형식 (CSV·Parquet·Avro·Arrow)
 date        : 2026-08-01 00:00:00 +0900
-updated     : 2026-08-01 00:00:00 +0900
+updated     : 2026-12-25 00:00:00 +0900
 tag         : parquet file-format data-engineering
 toc         : true
 comment     : true
@@ -14,7 +14,6 @@ confidence  : high
 valid_from  : 2026-08-19
 relations:
   - { type: references, target: /concept/data-engineering/01_lakehouse_table_formats }
-  - { type: references, target: /concept/spark/00_what_is_pyspark }
 ---
 
 * TOC
@@ -24,21 +23,13 @@ relations:
 
 데이터를 어떤 형식으로 저장할지 이야기할 때 Parquet, Avro, Arrow가 같은 층위에 놓인 선택지처럼 언급되는 경우를 자주 보았다. 나도 한동안 그렇게 이해했고, 그러다 보니 "Arrow가 Parquet보다 빠르면 그냥 Arrow로 저장하면 되지 않나" 같은 질문에서 막혔다.
 
-정리해보니 이 형식들은 애초에 서로 다른 두 가지 질문에 답하고 있었다. 하나는 디스크나 네트워크로 데이터를 어떻게 내보낼 것인가이고, 다른 하나는 메모리에서 데이터를 어떻게 계산할 것인가이다. 앞쪽은 파일 크기와 I/O가 성능을 지배하고, 뒤쪽은 CPU 캐시와 명령어가 지배한다. 목표가 다르니 설계도 다를 수밖에 없다.
+정리해 보니 두 가지 질문이 섞여 있었다. 디스크나 네트워크로 데이터를 어떻게 내보낼지와, 메모리에서 어떻게 계산할지다. 앞쪽은 파일 크기와 I/O가 성능을 좌우하고 뒤쪽은 CPU 캐시와 명령어가 좌우한다. CSV, Avro, Parquet은 앞의 질문에, Arrow는 뒤의 질문에 답한다.
 
-여기에 행 지향이냐 열 지향이냐 하는 축이 하나 더 붙는다. 이 두 축을 놓고 보면 각 형식이 왜 그렇게 생겼는지가 대체로 설명된다.
+이 글에서는 형식마다 데이터를 어떻게 배치하는지 보고, 같은 데이터를 여러 형식으로 저장해 크기와 읽는 시간을 비교한다. 여러 파일을 테이블 하나로 관리하는 [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats/)은 별도 글에서 다뤘다.
 
-- 디스크·전송을 맡는 행 지향: CSV, JSON, Avro
-- 디스크·전송을 맡는 열 지향: Parquet, ORC
-- 메모리를 맡는 열 지향: Arrow
+## 예제 데이터와 측정 결과
 
-각 형식이 어떤 목적 때문에 지금의 물리 구조를 갖게 되었는지 살펴보려고 한다. [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats)은 이 파일들 위에 얹는 메타데이터이고, Iceberg 테이블에 실제로 저장되는 데이터 파일은 보통 Parquet다.
-
-<br><br><br>
-
-## 예제 데이터
-
-설명이 추상적으로 흐르지 않도록 글 전체에서 같은 데이터를 쓰겠다. 주문 이벤트 네 행이다.
+주문 이벤트를 쓴다. 모양은 이렇다.
 
 | order_id | country | amount | ts |
 |---|---|---|---|
@@ -47,40 +38,42 @@ relations:
 | 1003 | JP | 30000 | 2026-08-19T10:00:07 |
 | 1004 | KR | 12000 | 2026-08-19T10:00:11 |
 
-<br><br><br>
+같은 모양으로 200만 행을 만들어 저장했다. `order_id`는 1씩 증가하고 `country`는 5종류, `ts`는 시간순이다. pyarrow 27과 fastavro로 쓴 결과다.
+
+| 형식 | 크기 |
+|---|---|
+| CSV | 84.3MB |
+| CSV + gzip | 19.4MB |
+| Avro, 압축 없음 | 30.5MB |
+| Avro + deflate | 15.2MB |
+| Parquet, 압축 없음 | 41.1MB |
+| Parquet + snappy | 26.9MB |
+| Parquet + zstd | 14.7MB |
+| Parquet + zstd, 컬럼별 인코딩 지정 | **6.5MB** |
+| Arrow IPC, 압축 없음 | 60.0MB |
+
+예상과 다른 줄이 있다. 압축하지 않은 Parquet이 Avro보다 크고, zstd를 써도 Avro + deflate와 비슷하다. 열 지향이라고 저절로 작아지지는 않는다. 같은 zstd인데 14.7MB와 6.5MB로 갈리는 이유는 Parquet 절에서 다룬다.
+
+직접 만든 데이터라 비율은 데이터마다 다르다. 실제 테이블에서 하루치만 떼어 같은 비교를 해 보는 데 몇 분이면 된다.
 
 ## CSV
 
-```
-order_id,country,amount,ts
-1001,KR,12000,2026-08-19T10:00:00
-1002,KR,8500,2026-08-19T10:00:03
-...
-```
+CSV가 아직 널리 쓰이는 건 어디서나 열리기 때문이다. 엑셀도 열고 BI 도구도 읽고 텍스트 에디터로도 볼 수 있다. 개발자가 아닌 사람에게 파일을 건네는 용도라면 CSV면 충분하다.
 
-CSV가 아직 널리 쓰이는 이유는 기술적으로 우수해서가 아니라 인터페이스 역할을 하기 때문이다. 엑셀과 구글 스프레드시트가 열고, 거의 모든 BI 도구가 받아들이고, 사람이 텍스트 에디터로 직접 확인할 수 있다. 데이터를 비기술 사용자에게 넘겨야 할 때 CSV보다 마찰이 적은 형식은 아직 없다. 이 용도라면 다른 형식을 고민할 필요가 없다.
+파이프라인 중간에 쓰면 문제가 생긴다.
 
-문제가 되는 것은 이것을 파이프라인 중간 형식으로 쓸 때다.
+타입이 없어서 읽는 쪽이 추측한다. 매장 코드 `007`이 숫자 `7`이 된다. 추론할 때 앞부분만 보는 도구가 많아서, 뒤쪽에서 다른 값이 나오면 읽다가 실패하거나 컬럼 전체가 문자열로 바뀐다.
 
-- 타입이 없다. 모든 값이 문자열이므로 `007`이 `7`이 되고, 날짜인지 문자열인지는 읽는 쪽이 추측한다. 타입 추론은 보통 파일 앞부분 일부만 보고 결정하기 때문에 뒤에서 예외적인 값이 나오면 에러 없이 잘못 읽히거나 컬럼 전체가 문자열로 떨어진다.
-- 스키마가 없다. 컬럼이 추가되거나 순서가 바뀌어도 파일 자체는 아무것도 알려주지 않는다. 헤더 한 줄이 계약의 전부다.
-- 파싱이 비싸다. 텍스트를 숫자로 변환하는 비용이 생각보다 크고, 수십 GB 규모의 CSV를 읽는 잡은 대체로 파싱에서 병목이 잡힌다.
-- 압축을 해도 열 단위가 아니다. gzip으로 감싸면 크기는 줄지만 gzip은 분할이 안 되기 때문에 10GB짜리 gzip CSV 하나는 Spark에서 태스크 하나로 읽힌다. 병렬성이 사라진다.
-- 필요한 컬럼만 읽을 수 없다. `amount` 하나를 보려고 해도 파일 전체를 읽고 파싱해야 한다.
-- 인용 규칙이 표준화되어 있지 않다. 값 안에 쉼표나 따옴표가 들어가면 도구마다 처리가 갈리고, 특히 값 안에 개행이 들어가면 "한 줄이 한 레코드"라는 전제가 깨진다. 그래서 파일을 바이트 오프셋으로 안전하게 쪼개는 것조차 어려워진다.
+컬럼 하나만 필요해도 전체를 읽고 파싱해야 한다. gzip으로 묶으면 중간부터 읽을 수도 없다. 10GB짜리 `csv.gz` 하나는 Spark에서 태스크 하나가 처음부터 끝까지 읽는다. 익스큐터를 몇 대 붙여도 같다.
 
-즉 CSV는 데이터가 시스템 밖으로 나갈 때 쓰는 형식이고, 시스템 안에서 저장하고 계산하는 용도로는 적합하지 않다.
-
-<br><br><br>
+값 안에 줄바꿈이 들어가면 한 줄이 한 레코드라는 전제도 깨진다. 고객 메모 같은 자유 입력 컬럼이 있을 때 흔하다. Spark에서는 `multiLine` 옵션을 켜야 읽히는데, 그러면 파일을 나눠 읽지 못한다.
 
 ## 행 지향과 열 지향
 
-나머지 형식들의 차이는 결국 이 배치 방식에서 갈린다. 위 네 행을 실제 바이트 순서로 늘어놓으면 두 방식이 이렇게 달라진다.
-
-행 지향은 한 레코드의 모든 필드를 붙여 놓는다.
+행 지향은 한 레코드의 필드를 붙여 놓는다.
 
 ```
-[1001, KR, 12000, 10:00:00][1002, KR, 8500, 10:00:03][1003, JP, 30000, 10:00:07][1004, KR, 12000, 10:00:11]
+[1001, KR, 12000, 10:00:00][1002, KR, 8500, 10:00:03][1003, JP, 30000, 10:00:07]...
 ```
 
 열 지향은 같은 컬럼의 값을 붙여 놓는다.
@@ -92,94 +85,91 @@ amount  : [12000, 8500, 30000, 12000]
 ts      : [10:00:00, 10:00:03, 10:00:07, 10:00:11]
 ```
 
-행 지향에서는 레코드 하나를 통째로 쓰거나 읽는 비용이 싸다. 반면 열 지향에서는 다음과 같은 이점이 생긴다.
+열 지향에서 `sum(amount)`는 `amount` 부분만 읽으면 된다. 위 200만 행에서 재 보면 CSV는 24ms, Parquet은 4ms가 걸린다. Parquet도 컬럼을 전부 읽으면 9ms다. 이 예제는 컬럼이 네 개뿐이고, 컬럼이 100개인 테이블에서 세 개만 쓴다면 차이는 더 벌어진다.
 
-- 필요한 컬럼만 읽을 수 있다. `amount`만 조회하면 `amount` 블록만 읽으면 되므로, 컬럼 100개 중 3개만 쓰는 분석 쿼리에서 I/O가 수십 배 줄어든다. 이를 projection pushdown이라 한다.
-- 압축이 잘 된다. 같은 컬럼에는 같은 타입의 비슷한 값이 모이기 때문이다. `[KR, KR, JP, KR]`은 사전 인코딩으로 사전 `{0:KR, 1:JP}`와 인덱스 `[0,0,1,0]`이 되지만, 타입이 섞여 있는 행 지향 바이트열에는 이런 규칙성이 없다.
-- CPU 효율이 좋다. 같은 타입 값이 연속으로 놓이면 캐시 적중률이 올라가고, SIMD 명령으로 여러 값을 한 번에 처리할 수 있다.
+대신 레코드 하나를 쓰려면 컬럼 수만큼 떨어진 자리에 나눠 써야 한다. 그래서 열 지향 형식은 수만 행 이상을 메모리에 모았다가 한 번에 쓴다. 이벤트가 하나씩 들어오는 곳에는 행 지향이 맞다.
 
-대가도 분명하다. 열 지향에서 레코드 하나를 쓰려면 컬럼 수만큼 떨어진 위치에 나누어 써야 한다. 그래서 열 지향은 한 번에 많이 쓰고 많이 읽는 배치 분석에 맞고, 한 건씩 흘려보내는 스트리밍에는 맞지 않는다. 뒤에서 볼 Avro가 여전히 행 지향인 이유가 여기에 있다.
+## Parquet
 
-<br><br><br>
-
-## Apache Parquet
-
-[Parquet](https://parquet.apache.org/)는 열 지향 파일 포맷이고, 지금 데이터 도구들 사이에서 공용 저장 형식 역할을 하고 있다. Spark, BigQuery, Trino, DuckDB, pandas, Polars 어디서 쓰고 어디서 읽어도 통한다.
-
-### 내부 구조
-
-Parquet는 파일을 통째로 컬럼별로 자르지 않는다. 먼저 행 방향으로 자른 다음, 그 안에서 컬럼별로 자른다.
+[Parquet](https://parquet.apache.org/)은 행을 먼저 큰 묶음으로 나누고, 그 안에서 컬럼별로 나눈다.
 
 ```
 파일
- ├─ Row Group 0  (예: 128MB 분량의 행 묶음)
- │    ├─ Column Chunk: order_id
- │    │    ├─ Page 0 (헤더 + 인코딩된 값들)
- │    │    └─ Page 1
+ ├─ Row Group 0
+ │    ├─ Column Chunk: order_id  (여러 Page로 구성)
  │    ├─ Column Chunk: country
  │    ├─ Column Chunk: amount
  │    └─ Column Chunk: ts
  ├─ Row Group 1
- └─ Footer   ← 스키마 + 각 Row Group / Column Chunk의 메타데이터
+ └─ Footer   ← 스키마, 각 Column Chunk의 위치와 min/max, null 개수
 ```
 
-파일 끝의 footer에 스키마와 함께 각 Column Chunk의 오프셋, 컬럼별 min/max 값, null 개수가 들어 있다. 읽는 쪽은 footer만 먼저 읽고 어느 오프셋의 어느 바이트를 읽을지 결정한다. 그래서 두 가지가 가능해진다.
+읽는 쪽은 파일 끝의 footer부터 읽고 어디를 읽을지 정한다. 필요한 컬럼의 위치만 찾아가고, min/max를 보고 조건에 맞는 값이 있을 수 없는 Row Group은 건너뛴다.
 
-- 필요한 Column Chunk의 오프셋만 읽는다.
-- 통계를 보고 읽지 않아도 되는 Row Group을 건너뛴다. 예를 들어 `WHERE amount > 50000` 조건에서 어떤 Row Group의 `amount` 최댓값이 30000이면 그 Row Group은 아예 열지 않는다. 이것을 predicate pushdown 또는 data skipping이라 부른다.
+### 정렬하면 건너뛸 수 있지만 공짜는 아니다
 
-Row Group 크기가 튜닝 지점이 된다. 크게 잡으면 압축률과 스캔 효율이 좋아지지만 통계의 해상도가 떨어져 건너뛸 수 있는 범위가 줄고, 쓰는 쪽 메모리 사용량이 늘어난다. 작게 잡으면 그 반대가 된다. 보통 수십에서 수백 MB 사이를 쓴다.
+200만 행을 20만 행씩 Row Group 10개로 나눠 저장하고 `amount > 100000`(16,699행)을 찾아 봤다. 주문이 들어온 순서대로 저장한 파일은 10개를 모두 읽는다. 비싼 주문이 모든 묶음에 조금씩 섞여 있어서 어느 묶음도 최댓값이 10만을 넘는다. `amount`로 정렬해 저장하면 1개만 읽는다.
 
-### 인코딩
+그런데 파일은 14.7MB에서 17.2MB로 커졌다. `amount`로 정렬하면서 `order_id`와 `ts`의 순서가 흐트러져 압축이 덜 되기 때문이다. 정렬 기준은 하나만 잘 고를 수 있으므로 가장 자주 거르는 컬럼으로 정한다. 대부분의 분석 테이블에서는 날짜다.
 
-Parquet 파일이 작은 것은 snappy나 zstd 같은 범용 압축 이전에 컬럼별 인코딩이 먼저 적용되기 때문이다.
+### 기본 인코딩이 항상 맞지는 않다
 
-- 사전 인코딩(dictionary encoding)은 카디널리티가 낮은 컬럼에 쓴다. `country: [KR, KR, JP, KR]`이 사전 `{0:KR, 1:JP}`와 인덱스 `[0,0,1,0]`으로 바뀐다.
-- RLE와 비트 패킹은 반복되는 값을 접고 필요한 비트 수만 사용한다. 위 인덱스는 값이 0과 1뿐이므로 2비트로 표현된다.
-- 델타 인코딩은 증가하는 값에 쓴다. `ts`처럼 단조 증가하는 타임스탬프는 값 자체가 아니라 이전 값과의 차이를 저장한다.
+Parquet은 zstd 같은 압축을 하기 전에 컬럼별로 인코딩을 한다. `country`처럼 값의 종류가 적으면 사전 인코딩이 잘 맞는다. 사전 `{0: KR, 1: JP}`를 만들고 `[0, 0, 1, 0]`만 저장하는데, 값이 둘이면 하나에 1비트면 된다.
 
-이 때문에 파일을 쓸 때의 정렬 순서가 압축률과 data skipping 효율에 직접 영향을 준다. 필터 조건으로 자주 쓰는 컬럼을 기준으로 정렬해서 쓰면 각 Row Group의 min/max 범위가 좁아지므로 건너뛸 수 있는 Row Group이 늘어난다.
+pyarrow는 모든 컬럼에 사전 인코딩을 먼저 시도한다. 전부 다른 값인 `order_id`에서는 손해다. 사전에 모든 값을 적고 번호까지 따로 저장하다가, 사전이 한도를 넘으면 포기하고 원래 값을 쓴다. 측정해 보면 8바이트 정수 하나를 저장하는 데 9.36바이트를 썼다.
 
-### 예제 코드
+1씩 증가하는 값은 앞 값과의 차이만 저장하는 편이 훨씬 작다.
 
 ```python
 import pyarrow as pa
 import pyarrow.csv as pcsv
 import pyarrow.parquet as pq
 
-# pyarrow의 CSV 리더는 멀티스레드로 파싱하므로 pandas보다 빠르다
-table = pcsv.read_csv("orders.csv")
+table = pcsv.read_csv(
+    "orders.csv",
+    convert_options=pcsv.ConvertOptions(column_types={"ts": pa.timestamp("ms")}),
+)
 
 pq.write_table(
     table, "orders.parquet",
-    compression="zstd",        # snappy는 빠르고, zstd는 압축률과 속도가 균형, gzip은 느리다
-    row_group_size=1_000_000,  # 행 기준. 컬럼 수와 폭에 맞춰 조정한다
+    compression="zstd",
+    row_group_size=200_000,
+    use_dictionary=["country", "amount"],
+    column_encoding={
+        "order_id": "DELTA_BINARY_PACKED",
+        "ts": "DELTA_BINARY_PACKED",
+    },
 )
 
-# 필요한 컬럼과 조건만 지정하면 파일 전체를 읽지 않는다
-filtered = pq.read_table(
+big = pq.read_table(
     "orders.parquet",
     columns=["country", "amount"],
-    filters=[("amount", ">", 10000)],
+    filters=[("amount", ">", 100_000)],
 )
-print(filtered.num_rows)
 ```
 
-### ORC와의 관계
+이렇게 저장한 파일이 표의 6.5MB다. 압축을 안 해도 7.0MB였으니 거의 전부가 인코딩 덕분이다. 코드에서 `ts`를 밀리초로 지정한 것도 크기에 영향을 준다. 원래 밀리초까지만 있는 값을 나노초로 저장하면 차이값이 백만 배로 커져서 파일이 10.9MB가 된다. pyarrow가 CSV의 소수점 시각을 읽을 때 고르는 기본 단위가 나노초다.
 
-[Apache ORC](https://orc.apache.org/)도 같은 문제를 푸는 열 지향 포맷이다. Hive 생태계에서 나왔고, Parquet의 Row Group에 해당하는 단위를 stripe라고 부른다. 내부 구조와 그로부터 얻는 이점은 Parquet와 거의 같다.
+증가하는 ID와 시간 컬럼은 이벤트 테이블에 늘 있으므로 큰 테이블이라면 해 볼 만하다. 다만 오래된 리더는 델타 인코딩을 못 읽을 수 있다. 읽는 쪽 엔진에서 먼저 확인해야 한다.
 
-실무에서 갈리는 지점은 기술보다 생태계다. Parquet는 Spark, Python, 클라우드 웨어하우스 전반에서 기본값으로 쓰이고, ORC는 Hive와 Trino 계열에서 강하며 ACID Hive 테이블과 잘 맞는다. 새로 시작한다면 특별한 이유가 없는 한 Parquet를 고르면 되고, 성능 차이는 워크로드와 튜닝에 묻히는 수준이다.
+어떤 인코딩이 적용됐는지는 메타데이터에서 볼 수 있다.
 
-<br><br><br>
+```python
+meta = pq.ParquetFile("orders.parquet").metadata.row_group(0)
+for i in range(meta.num_columns):
+    c = meta.column(i)
+    print(c.path_in_schema, c.encodings, c.total_uncompressed_size, c.statistics.min, c.statistics.max)
+```
 
-## Apache Avro
+### Row Group 크기
 
-[Avro](https://avro.apache.org/)는 방향이 반대다. 행 지향 이진 형식이고, 강점은 압축률이 아니라 스키마 처리에 있다.
+크게 잡으면 압축과 순차 읽기에 유리하고, 작게 잡으면 건너뛸 수 있는 단위가 촘촘해진다. 쓰는 쪽은 Row Group 하나를 메모리에 모아야 하므로 파티션 여러 개에 동시에 쓰면 메모리를 많이 쓴다. pyarrow의 `row_group_size`는 바이트가 아니라 행 수다. Spark에서 쓰던 128MB 같은 감각으로 넣으면 안 된다.
 
-### 스키마가 형식의 일부다
+[ORC](https://orc.apache.org/)도 구조가 거의 같은 열 지향 형식이다. Hive를 오래 쓴 환경이 아니라면 지원하는 도구가 더 많은 Parquet을 고르면 된다.
 
-Avro 파일은 헤더에 JSON 스키마를 직접 담는다. 파일이 자기 자신을 설명하는 구조다.
+## Avro
+
+[Avro](https://avro.apache.org/)는 행 지향 이진 형식이다. 파일 헤더에 스키마가 들어 있고, 값은 필드 이름 없이 스키마 순서대로 기록된다.
 
 ```json
 {
@@ -187,137 +177,91 @@ Avro 파일은 헤더에 JSON 스키마를 직접 담는다. 파일이 자기 �
   "name": "Order",
   "fields": [
     {"name": "order_id", "type": "long"},
-    {"name": "country",  "type": "string"},
+    {"name": "country",  "type": "string", "default": "??"},
     {"name": "amount",   "type": "long"},
     {"name": "ts",       "type": {"type": "long", "logicalType": "timestamp-millis"}}
   ]
 }
 ```
 
-값은 필드 이름 없이 스키마에 정의된 순서대로 이진으로 기록된다. JSON처럼 키를 매 레코드마다 반복하지 않으므로 크기가 작고 파싱도 싸다.
+Avro를 쓰는 이유는 크기보다 스키마 변경 규칙이다. 읽을 때 쓰는 쪽 스키마와 읽는 쪽 스키마를 맞춰 보며 변환한다. Kafka에서는 메시지를 보내는 서비스와 받는 서비스가 따로 배포되므로 둘의 스키마가 다른 기간이 반드시 생긴다.
 
-### 스키마 진화
+필드를 추가할 때 기본값을 주면, 새 스키마로 예전 메시지를 읽어도 그 자리가 기본값으로 채워진다.
 
-Avro는 쓰는 쪽의 스키마와 읽는 쪽의 스키마를 분리한다. 읽는 쪽이 자기 스키마를 가지고 와서 파일에 기록된 쓰기 스키마와 대조하며 변환해서 읽는데, 이를 schema resolution이라 한다. 여기서 두 방향의 호환성이 나온다.
+필드를 지울 때는 반대 방향을 봐야 한다. 아직 배포하지 않은 컨슈머는 예전 스키마로 새 메시지를 읽는다. 지운 필드에 기본값이 있었다면 그 값으로 채워진다. 위 스키마에서 `country`를 지우면 예전 컨슈머는 `"??"`를 받는다. 기본값이 없는 `amount`를 지우면 읽다가 실패한다. fastavro로 확인하면 `SchemaResolutionError`가 난다. 그래서 나중에 지울 가능성이 있는 필드에는 처음부터 기본값을 줘야 한다.
 
-기본값이 있는 필드를 추가하면, 예전 데이터를 읽는 새 리더가 그 필드를 기본값으로 채운다. 반대로 기본값이 있는 필드를 삭제하면, 새 데이터를 읽는 예전 리더가 그 필드를 무시한다.
+Schema Registry를 같이 쓰면 이런 변경을 등록하는 시점에 막을 수 있다. 호환성 모드가 어느 방향을 검사하는지 확인해야 한다. `BACKWARD`는 새 스키마로 예전 데이터를 읽을 수 있는지만 본다. 프로듀서를 먼저 배포한다면 `FORWARD`나 `FULL`이 필요하다.
 
-이것이 중요한 이유는 Kafka 같은 환경에서 프로듀서와 컨슈머가 따로 배포된다는 점이다. 프로듀서가 필드를 하나 추가했다고 모든 컨슈머를 동시에 재배포할 수는 없다. Avro와 Schema Registry를 함께 쓰면 스키마는 레지스트리에 등록되고 메시지에는 스키마 ID만 실리는데, 레지스트리가 등록 시점에 호환성 규칙을 검사하기 때문에 호환되지 않는 스키마 변경은 배포 전에 막힌다.
+분석용으로는 맞지 않는다. 컬럼 하나를 읽으려 해도 모든 레코드를 풀어야 한다. Kafka에서 Avro로 받아 원본을 저장하고, 분석용 테이블은 Parquet으로 바꾸는 구성이 흔하다.
 
-Parquet도 컬럼 추가와 삭제 수준의 스키마 진화를 지원하지만, 규칙이 이만큼 명시적이지 않고 레코드 단위 전송에 맞춰져 있지도 않다.
+## Arrow
 
-### 어디에 쓰는가
+Arrow는 메모리에 컬럼을 어떻게 놓을지 정한 표준이다. Parquet을 메모리에 그대로 올려 계산할 수는 없다. 인코딩과 압축을 풀기 전에는 i번째 값이 어디 있는지 모른다.
 
-Kafka 메시지 페이로드, 레코드를 한 건씩 append하는 로그성 쓰기, 컬럼 일부가 아니라 레코드 전체를 소비하는 경우에 적합하다.
+Arrow는 고정 길이 타입을 그 폭 그대로 늘어놓는다. int64의 i번째 값은 항상 `시작 주소 + 8 × i`에 있다. null은 행마다 1비트짜리 비트맵으로 따로 표시하고, 문자열은 글자를 한 버퍼에 이어 붙인 뒤 시작 위치를 별도 버퍼에 둔다. 이렇게 하면 CPU가 여러 값을 한 번에 처리하기 쉽다. 앞의 `sum(amount)`를 메모리에 있는 Arrow 테이블에서 실행하면 1ms가 안 걸린다.
 
-반대로 분석 스캔에는 쓰지 않는 편이 좋다. 행 지향이라 필요한 컬럼만 읽을 수 없고 압축률도 Parquet에 미치지 못한다. 그래서 실무에서는 Kafka로 Avro를 흘려보내고 랜딩 영역에 그대로 쌓아둔 다음, 배치로 Parquet으로 변환해 테이블 포맷에 올리는 구성을 많이 쓴다.
+대신 크다. 표에서 Arrow IPC가 60MB로 Parquet의 4배인 이유다. 처음 질문의 답도 여기 있다. Arrow로 저장하면 읽을 때 디코딩은 안 해도 되지만, 네트워크 너머 스토리지에서 네 배를 받아 와야 한다. 같은 장비의 프로세스끼리 잠깐 주고받을 때는 유리하고, 오브젝트 스토리지에 오래 둘 때는 불리하다.
 
-<br><br><br>
+### 도구 사이에서 복사하지 않기
 
-## Apache Arrow
-
-Arrow에서는 축이 바뀐다. Arrow는 파일 포맷이 아니라 인메모리 컬럼 형식의 표준이고, 목표가 작게 저장하는 것이 아니라 CPU가 빠르게 계산하고 프로세스 사이에 복사 없이 전달하는 것이다.
-
-### Parquet를 메모리에 그대로 쓸 수 없는 이유
-
-Parquet는 인코딩된 상태로 저장되어 있다. 사전 인코딩과 비트 패킹으로 눌려 있으므로 값 하나를 꺼내려 해도 디코딩이 필요하고, 값의 물리적 폭이 일정하지 않아서 i번째 값을 오프셋 계산만으로 집을 수 없다. 저장에 유리한 표현과 계산에 유리한 표현이 서로 다른 것이다.
-
-Arrow는 계산 쪽을 택했고, 그 결과 다음과 같은 배치를 쓴다.
-
-- 고정폭 타입은 고정폭 그대로 둔다. int64 컬럼은 8바이트씩 연속된 버퍼이므로 i번째 값의 위치가 `base + 8*i`로 바로 계산된다.
-- null은 값 버퍼를 건드리지 않고 별도의 validity bitmap으로 관리한다. 행당 1비트를 쓴다.
-- 문자열처럼 길이가 변하는 타입은 오프셋 버퍼와 데이터 버퍼로 나눈다. 오프셋만 보면 i번째 값의 시작과 끝을 알 수 있다.
-
-이런 배치 덕분에 `SUM(amount)` 같은 연산이 SIMD로 여러 값을 한 번에 처리하고 캐시 라인을 낭비 없이 채울 수 있다.
-
-### 복사 없는 전달
-
-Arrow의 또 다른 목적은 직렬화 비용을 없애는 것이다. 전통적으로 pandas에서 Spark로, Python에서 JVM으로, 한 프로세스에서 다른 프로세스로 데이터를 넘기려면 매번 직렬화와 역직렬화를 거쳤고, 대용량에서는 이 변환이 실제 계산보다 비싼 경우가 많았다.
-
-Arrow는 메모리 표현 자체가 표준이므로 같은 바이트 배치를 그대로 넘기면 되고 변환이 필요하지 않다. 이 표현을 파일이나 스트림으로 그대로 기록한 것이 Arrow IPC이고, gRPC 기반으로 네트워크 전송을 담당하는 것이 Arrow Flight다. Flight는 ODBC나 JDBC에 비해 대량 결과를 전송할 때 훨씬 빠르다.
+도구마다 메모리 배치가 다르면 데이터를 넘길 때마다 변환해야 한다. 같은 배치를 쓰면 주소만 넘기면 된다.
 
 ```python
-import pyarrow as pa
+import duckdb
+import pandas as pd
+import polars as pl
 import pyarrow.parquet as pq
 
-# Parquet를 읽은 결과가 곧 Arrow Table이다
-table = pq.read_table("orders.parquet")
+orders = pq.read_table("orders.parquet")
 
-# pandas로 넘기기. Arrow 백엔드를 쓰면 복사 없이 참조로 간다
-df = table.to_pandas(types_mapper=pa.ArrowDtype)
-
-# Polars로 넘기기. 같은 Arrow 버퍼를 공유하므로 변환 비용이 없다
-import polars as pl
-pdf = pl.from_arrow(table)
-
-# DuckDB로 넘기기. Arrow Table을 그대로 SQL로 질의할 수 있다
-import duckdb
-duckdb.sql("SELECT country, sum(amount) FROM table GROUP BY 1").show()
+by_country = duckdb.sql(
+    "SELECT country, sum(amount) AS revenue FROM orders GROUP BY country"
+)
+df_polars = pl.from_arrow(orders)
+df_pandas = orders.to_pandas(types_mapper=pd.ArrowDtype)
 ```
 
-### Arrow 위에 서 있는 도구들
+PySpark도 pandas UDF와 `toPandas()`에서 JVM과 Python 사이를 Arrow로 오간다. 일반 Python UDF를 pandas UDF로 바꾸면 빨라지는 이유 중 하나다.
 
-pandas는 2.0부터 Arrow를 선택적 백엔드로 쓸 수 있다. `dtype_backend="pyarrow"`를 지정하면 문자열 메모리 사용량과 null 처리가 개선되지만, 기본값은 여전히 NumPy 기반이다.
+`to_pandas()`를 옵션 없이 부르면 NumPy 배치로 변환하면서 복사가 일어날 수 있다. null이 있는 정수 컬럼이 `float64`로 바뀌는 것도 이때다. 큰 ID가 있으면 뒷자리가 달라지므로 `ArrowDtype`을 쓴다.
 
-Polars와 Rust의 DataFusion은 처음부터 Arrow를 기반으로 설계되었고, DuckDB도 Arrow를 일급 인터페이스로 지원한다. PySpark의 경우 pandas UDF와 `toPandas()`가 JVM과 Python 사이 전송에 Arrow를 쓴다.
+네트워크 너머로 Arrow를 그대로 보내는 프로토콜이 Arrow Flight다. JDBC처럼 행 단위로 바꿨다가 다시 컬럼으로 모으는 과정이 없어서 큰 결과를 옮길 때 유리하다.
 
-그래서 pandas에서 뽑은 데이터를 Polars로 넘기고 DuckDB로 질의하는 흐름이 복사 없이 이어진다. Arrow의 실질적인 가치는 개별 도구의 속도보다 도구 사이의 마찰을 없앤 데 있다고 보는 편이 맞다.
-
-<br><br><br>
-
-## Parquet와 Arrow의 관계
-
-두 형식을 경쟁 관계로 보는 오해가 흔한데, 둘은 같은 사람들이 만들었고 역할을 의도적으로 나눈 것이다.
-
-| | Parquet | Arrow |
-|---|---|---|
-| 사는 곳 | 디스크, object storage | 메모리 |
-| 최적화 대상 | 파일 크기, I/O | CPU 사이클, 캐시, 전송 |
-| 표현 | 인코딩·압축된 상태 | 압축하지 않고 고정폭 유지 |
-| 크기 | 작다 | 크다. 원시 데이터보다 커질 수도 있다 |
-| 임의 접근 | 디코딩 필요 | 오프셋 계산으로 바로 접근 |
-| 수명 | 영속 | 프로세스 수명 |
-
-일반적인 흐름은 이렇게 이어진다.
-
-```
-S3의 Parquet  ──읽기·디코딩──▶  메모리의 Arrow  ──연산──▶  Arrow  ──인코딩·쓰기──▶  Parquet
-```
-
-작은 파일로 저장하고 필요한 부분만 스캔하는 일은 Parquet가 맡고, 실제 계산과 프로세스 사이 전달은 Arrow가 맡는다. Arrow가 메모리를 많이 쓰는 것은 결함이 아니라 이 역할 분담에서 나온 설계 결과다.
-
-<br><br><br>
-
-## 어떤 것을 선택할까
+## 무엇을 쓸까
 
 | 상황 | 선택 |
 |---|---|
-| 비기술 사용자에게 데이터를 전달 | CSV |
-| 데이터 레이크 저장과 분석 스캔 | Parquet (Hive·Trino 레거시라면 ORC도 고려) |
-| Kafka 메시지, 스키마 계약이 중요한 스트리밍 | Avro + Schema Registry |
-| 레코드 단위 append 로그 | Avro |
-| 프로세스나 언어 사이의 대량 데이터 전달 | Arrow IPC, Arrow Flight |
-| 인메모리 분석 엔진의 연산 표현 | Arrow |
-| ACID, time travel, 동시 쓰기가 필요한 테이블 | Parquet + 테이블 포맷 |
+| 개발자가 아닌 사람에게 파일 전달 | CSV |
+| 분석용 저장 | Parquet + zstd |
+| Kafka 메시지 | Avro + Schema Registry |
+| 도구나 프로세스 사이 전달 | Arrow |
+| 수정, 삭제, 동시 쓰기가 필요한 테이블 | Parquet + 테이블 포맷 |
 
-<br><br><br>
+## 형식이 바뀔 때 깨지는 것들
 
-## 주의할 점
+형식을 고르는 것보다 형식 사이를 옮길 때 문제가 더 자주 생긴다.
 
-- Parquet 파일은 수정할 수 없다. 행 하나를 고치려면 파일을 다시 써야 한다. UPDATE, DELETE, upsert가 필요하다면 파일 포맷 수준에서는 답이 없고 [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats)이 필요하다.
-- 스트리밍에서 Parquet를 자주 쓰면 작은 파일이 많이 생긴다. footer 읽기와 메타데이터 오버헤드가 데이터보다 커지면서 열 지향의 이점이 사라지므로 주기적인 compaction이 필요하다.
-- Arrow는 메모리를 많이 쓴다. 압축하지 않고 고정폭을 유지하는 것이 설계 의도이므로 원시 데이터보다 커질 수 있다. 가용 메모리보다 데이터가 크면 Arrow 표현을 그대로 들고 있는 방식은 실패하고, 청크 단위로 나누어 처리해야 한다.
-- 타입 매핑은 형식 경계에서 자주 새는 부분이다. 타임스탬프 정밀도, 시간대 유무, decimal 정밀도, unsigned 정수, 중첩 타입은 Parquet, Avro, Arrow, 그리고 각 엔진 사이에서 미묘하게 다르게 처리된다. 특히 나노초 타임스탬프와 unsigned 타입은 엔진별 지원 범위가 갈리므로 경계를 넘길 때는 스키마를 명시하는 편이 안전하다.
-- 압축 코덱 선택은 실제로 트레이드오프가 있다. snappy는 빠르지만 덜 줄이고, zstd는 압축률과 속도가 균형을 이루고, gzip은 잘 줄이지만 느리다. 재압축이 CPU 병목이 되는 잡도 있다.
-- Parquet를 쓴다고 항상 빠른 것은 아니다. 컬럼을 전부 읽는 쿼리, 카디널리티가 높아 사전 인코딩이 효과가 없는 컬럼, 정렬이 안 되어 min/max 범위가 넓은 파일에서는 이점이 크게 줄어든다. 정렬과 파티셔닝, Row Group 크기 같은 파일 레이아웃이 포맷 선택만큼 중요하다.
-- Arrow와 Arrow IPC를 구분해야 한다. Arrow는 메모리 표현 표준이고 IPC와 Feather는 그것을 파일로 떨어뜨린 것이다. IPC 파일은 압축이 약하고 목적이 다르므로 장기 저장 형식으로 쓰지 않는 것이 좋다. 장기 저장은 Parquet가 맡는다.
+타임스탬프는 정밀도와 시간대가 자주 달라진다. pandas는 나노초를 기본으로 써 왔고 BigQuery의 `TIMESTAMP`는 마이크로초다. Spark는 시간대가 있는 타입과 없는 타입을 구분하므로, 어느 쪽으로 저장됐는지에 따라 9시간이 어긋날 수 있다.
 
-<br><br><br>
+`decimal`이 `double`로 바뀌면 금액 합계가 1원씩 틀어진다. 중간에 pandas를 거치는 파이프라인에서 생기기 쉽다.
 
-## 정리하면서
+작은 파일도 문제다. 스트리밍에서 30초마다 Parquet을 쓰면 파일 하나에 몇백 행만 들어간다. 그러면 footer가 데이터만큼 커지고 인코딩도 효과가 없다. 원본은 Avro로 받고 Parquet은 모아서 쓰거나, 주기적으로 합쳐야 한다.
 
-처음의 질문으로 돌아가면, Arrow가 Parquet보다 빠르다고 해서 Arrow로 저장하면 되는 것이 아니었다. 두 형식은 각각 다른 비용을 줄이려고 만들어졌고, 저장 형식으로서의 Arrow는 애초에 목표가 아니었기 때문이다.
+경계마다 스키마를 추론에 맡기지 말고 코드로 적어 두면 이런 문제가 조용히 지나가지 않는다.
 
-정리하면 CSV는 시스템 밖으로 나갈 때 쓰는 형식이고, 시스템 안의 저장은 Parquet가, 레코드 단위 전송과 스키마 계약은 Avro가, 메모리에서의 계산과 도구 사이 전달은 Arrow가 맡는다. 열 지향이 압축과 스캔에서 유리한 대신 레코드 단위 쓰기를 포기했다는 점, 그리고 저장에 좋은 표현과 계산에 좋은 표현이 다르다는 점이 이 구분을 만든 원인이다.
+```python
+import pyarrow as pa
 
-그리고 수정과 동시 쓰기, time travel이 필요해지는 지점부터는 파일 포맷이 답할 수 있는 범위를 넘어간다. 그때부터는 테이블 포맷의 영역이고, 그 내용은 [앞 글](/concept/data-engineering/01_lakehouse_table_formats)에서 다루었다.
+schema = pa.schema([
+    ("order_id", pa.int64()),
+    ("country", pa.string()),
+    ("amount", pa.decimal128(18, 2)),
+    ("ts", pa.timestamp("us", tz="UTC")),
+])
+```
+
+## 참고
+
+- [Parquet File Format](https://parquet.apache.org/docs/file-format/), [Encodings](https://parquet.apache.org/docs/file-format/data-pages/encodings/)
+- [Avro Specification: Schema Resolution](https://avro.apache.org/docs/++version++/specification/#schema-resolution)
+- [Arrow Columnar Format](https://arrow.apache.org/docs/format/Columnar.html)
