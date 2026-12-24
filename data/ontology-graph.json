@@ -13,7 +13,7 @@
         "data-engineering",
         "checklist"
       ],
-      "date": "2026-07-07",
+      "date": "2026-04-07",
       "valid_from": "Tue",
       "mentioned_terms": [
         "airflow backfill create",
@@ -47,23 +47,23 @@
         "analytics",
         "governance"
       ],
-      "date": "2026-07-09",
+      "date": "2025-07-21",
       "confidence": "high",
       "mentioned_terms": [
-        "FULL OUTER JOIN",
         "revenue",
         "INNER JOIN",
+        "FULL OUTER JOIN",
         "buyers",
         "viewers",
         "누가",
         "언제",
         "무엇을"
       ],
-      "content_depth": 0.68,
+      "content_depth": 0.85,
       "importance": 1,
-      "depth": 0.79,
+      "depth": 0.85,
       "unanswered_questions": 0,
-      "learning_pressure": 0.21
+      "learning_pressure": 0.15
     },
     "concept/data-architect/02_how_to_architect_medallion_well": {
       "id": "concept/data-architect/02_how_to_architect_medallion_well",
@@ -77,7 +77,7 @@
         "design-pattern",
         "medallion"
       ],
-      "date": "2026-06-23",
+      "date": "2025-10-23",
       "confidence": "medium",
       "mentioned_terms": [
         "WHERE amount > 0",
@@ -103,7 +103,7 @@
         "design-pattern",
         "medallion"
       ],
-      "date": "2026-06-25",
+      "date": "2026-01-15",
       "confidence": "medium",
       "mentioned_terms": [
         "!=",
@@ -270,7 +270,6 @@
         "method: oauth",
         "dataset: analytics",
         "+schema: marts",
-        "else",
         "dbt test",
         "dbt build",
         "build",
@@ -365,6 +364,7 @@
         "guest",
         "unionByName",
         "의 기본값이",
+        "Java heap space",
         "PartitionFilters",
         "PushedFilters",
         "select(\"*\")",

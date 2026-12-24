@@ -2,7 +2,7 @@
 layout      : concept
 title       : dbt 실전 프로젝트 구조와 배포 파이프라인
 date        : 2025-06-05 00:00:00 +0900
-updated     : 2026-12-25 00:00:00 +0900
+updated     : 2025-08-21 00:00:00 +0900
 tag         : dbt project-structure ci-cd orchestration data-engineering
 toc         : true
 comment     : true
@@ -20,9 +20,9 @@ relations:
 * TOC
 {:toc}
 
-dbt로 첫 모델을 만드는 데는 10분이면 된다. 모델이 서른 개를 넘고 두세 명이 같이 쓰기 시작하면 다른 문제가 생긴다. `orders_v2.sql`과 `orders_final.sql` 중 무엇이 진짜인지 모르고, 로컬에서 돌린 `dbt run`이 운영 테이블을 덮어쓰고, PR이 안전한지는 머지해 봐야 안다.
+dbt 프로젝트에 모델이 서른 개쯤 쌓이고 두세 명이 같이 쓰기 시작하면 관리가 어려워진다. `orders_v2.sql`과 `orders_final.sql` 중 어느 쪽을 써야 하는지 모르고, 로컬에서 돌린 `dbt run`이 운영 테이블을 덮어쓰고, PR이 안전한지는 머지해 봐야 안다. 폴더 규칙과 환경 분리, CI를 갖추면 대부분 막을 수 있다.
 
-이 글은 그 시점에 필요한 것들을 순서대로 다룬다. 폴더 구조, 환경 분리, CI, 스케줄링, 문서화다. 예시는 dbt Core와 BigQuery 기준이다.
+예제는 dbt Core와 BigQuery로 작성했다.
 
 ## 폴더 구조
 
@@ -48,7 +48,7 @@ models/
 
 `staging`은 원천 테이블 하나에 모델 하나를 둔다. 컬럼 이름과 타입을 맞추는 데서 멈추고 조인하지 않는다. `marts`는 주문, 고객처럼 업무에서 부르는 단위로 만든다. `intermediate`는 같은 로직이 두 군데서 필요할 때만 만든다. 비어 있어도 괜찮다.
 
-이렇게 나누는 가장 큰 이득은 원천이 바뀔 때 드러난다. Stripe가 컬럼 이름을 바꾸면 `stg_stripe__payments.sql` 하나만 고친다. 마트에서 원천을 직접 읽고 있었다면 어디를 고쳐야 하는지부터 찾아야 한다.
+이렇게 나눠 두면 원천이 바뀔 때 고칠 곳이 줄어든다. Stripe가 컬럼 이름을 바꾸면 `stg_stripe__payments.sql` 하나만 고친다. 마트에서 원천을 직접 읽고 있었다면 어디를 고쳐야 하는지부터 찾아야 한다.
 
 YAML은 루트에 하나로 모으지 않고 폴더마다 둔다. 한 파일에 몰면 서로 다른 모델을 고친 PR끼리 계속 충돌한다.
 
@@ -101,7 +101,7 @@ analytics:
 
 기본 target은 `dev`다. 운영에 쓰려면 `--target prod`를 직접 적어야 한다. 개발자마다 dataset이 다르니 서로의 테이블을 덮어쓰지 않고, CI는 PR 번호마다 dataset이 따로라 동시에 돌아도 섞이지 않는다.
 
-`method: oauth`는 실행 환경의 인증을 그대로 쓴다. 로컬은 `gcloud auth application-default login`, CI와 운영은 Workload Identity나 서비스 계정 연결로 인증하면 되므로 키 파일을 만들 필요가 없다. 개발자 계정에는 운영 프로젝트 쓰기 권한을 주지 않는다. 설정 실수는 언젠가 일어나고, 그때 막아 주는 건 권한이다.
+`method: oauth`는 실행 환경의 인증을 그대로 쓴다. 로컬은 `gcloud auth application-default login`, CI와 운영은 Workload Identity나 서비스 계정 연결로 인증하면 되므로 키 파일을 만들 필요가 없다. 개발자 계정에는 운영 프로젝트 쓰기 권한을 주지 않는다. 그러면 target을 잘못 지정해도 운영 테이블을 덮어쓰지 못한다.
 
 ### 스키마 이름이 예상과 다를 때
 
@@ -118,7 +118,7 @@ analytics:
 {%- endmacro %}
 ```
 
-`else` 쪽이 중요하다. 조건 없이 `custom_schema_name`만 돌려주게 만들면, 개발 환경에서도 모두가 `marts`라는 같은 곳에 쓰게 된다.
+조건 없이 `custom_schema_name`만 돌려주게 만들면, 개발 환경에서도 모두가 `marts`라는 같은 곳에 쓰게 된다.
 
 이 매크로를 쓰면 개발 환경에서는 모든 모델이 한 dataset에 모인다. 폴더가 달라도 모델 이름이 같으면 부딪히는데, dbt는 프로젝트 안에서 모델 이름이 겹치는 것을 허용하지 않으므로 문제가 되지 않는다.
 
@@ -159,13 +159,13 @@ jobs:
       - run: dbt build --target ci --fail-fast
 ```
 
-`dbt run` 뒤에 `dbt test`를 부르지 않고 `dbt build`를 쓴다. `build`는 모델 하나를 만들면 바로 그 모델의 테스트를 돌리고, 실패하면 하류를 건너뛴다. `run`과 `test`를 나누면 전부 만든 다음에야 첫 모델이 틀렸다는 것을 안다.
+`dbt run` 뒤에 `dbt test`를 부르지 않고 `dbt build`를 쓴다. `build`는 모델 하나를 만들면 바로 그 모델의 테스트를 돌리고, 실패하면 downstream을 건너뛴다. `run`과 `test`를 나누면 전부 만든 다음에야 첫 모델이 틀렸다는 것을 안다.
 
 dbt 버전은 `requirements.txt`에 고정한다. 버전을 적지 않으면 아무도 코드를 안 고쳤는데 어느 날 CI가 깨진다.
 
 ### 느려지면 바뀐 것만 돌린다
 
-모델이 수백 개가 되면 컬럼 하나 고친 PR에도 전체 빌드 비용이 든다. 이때 바뀐 모델과 그 하류만 돌린다.
+모델이 수백 개가 되면 컬럼 하나 고친 PR에도 전체 빌드 비용이 든다. 이때 바뀐 모델과 그 downstream만 돌린다.
 
 ```bash
 gsutil cp gs://my-dbt-artifacts/prod/manifest.json ./prod-state/manifest.json
@@ -175,13 +175,13 @@ dbt build --target ci \
   --defer --state ./prod-state
 ```
 
-`state:modified+`는 운영의 `manifest.json`과 비교해 달라진 모델과 하류를 고른다. `--defer`는 이번에 만들지 않은 상류를 운영 테이블에서 읽게 한다. 그래서 CI 계정에 운영 데이터셋 읽기 권한이 있어야 한다.
+`state:modified+`는 운영의 `manifest.json`과 비교해 달라진 모델과 downstream을 고른다. `--defer`는 이번에 만들지 않은 upstream을 운영 테이블에서 읽게 한다. 그래서 CI 계정에 운영 데이터셋 읽기 권한이 있어야 한다.
 
 운영 배포가 끝날 때마다 `manifest.json`을 올려 두는 단계도 필요하다. 배포가 실패했는데 새 manifest가 올라가면, 다음 PR은 운영에 없는 상태와 비교하게 된다. 업로드는 빌드가 성공한 다음에만 한다.
 
 써 보면 안 바뀐 모델이 자꾸 선택되는 경우가 있다. 대개 환경에 따라 달라지는 설정 때문이다. `dbt_project.yml`에 `target.name`으로 갈리는 설정이 있으면 CI와 운영이 다르게 보인다. `state_modified_compare_more_unrendered_values` 플래그를 켜면 렌더링하기 전 값을 비교해서 줄어든다. 반대로 `var`나 `env_var`의 값만 바뀐 경우에는 바뀐 것으로 안 잡힐 수 있다.
 
-데이터 없이 SQL만 확인하고 싶으면 `--empty`를 붙인다. 모든 `ref()`와 `source()`를 0행으로 읽어서, 컬럼 이름이나 타입 오류를 거의 공짜로 잡는다. 테스트는 빈 테이블에서 대부분 통과하므로 검증을 대신하지는 못한다. 먼저 `--empty`로 빠르게 실패시키고 통과하면 실제 데이터로 돌리는 두 단계로 쓰면 좋다.
+데이터 없이 SQL만 확인하고 싶으면 `--empty`를 붙인다. 모든 `ref()`와 `source()`를 0행으로 읽어서, 컬럼 이름이나 타입 오류를 스캔 비용 없이 잡는다. 테스트는 빈 테이블에서 대부분 통과하므로 검증을 대신하지는 못한다. 먼저 `--empty`로 돌려 보고, 통과하면 실제 데이터로 빌드한다.
 
 CI가 만든 `pr_123` 같은 dataset은 PR을 닫아도 남는다. CI 프로젝트의 dataset에 기본 테이블 만료를 3일쯤 걸어 두면 따로 지우지 않아도 된다.
 
@@ -191,20 +191,20 @@ CI가 만든 `pr_123` 같은 dataset은 PR을 닫아도 남는다. CI 프로젝�
 
 ```bash
 dbt build --select tag:finance      # 재무 태그만
-dbt build --select +fct_orders      # fct_orders와 그 상류 전부
-dbt build --select fct_orders+      # fct_orders와 그 하류 전부
-dbt build --select @fct_orders      # 하류 전부와, 그 하류를 만드는 데 필요한 모든 상류
+dbt build --select +fct_orders      # fct_orders와 그 upstream 전부
+dbt build --select fct_orders+      # fct_orders와 그 downstream 전부
+dbt build --select @fct_orders      # downstream 전부와, 그 downstream을 만드는 데 필요한 모든 upstream
 ```
 
-Airflow를 이미 쓰고 있다면 dbt 실행도 거기에 맡긴다. 태스크를 어떻게 쪼갤지가 고민인데, 세 가지 방법이 있다.
+Airflow를 이미 쓰고 있다면 dbt 실행도 거기에 맡긴다. 태스크를 쪼개는 단위는 전체, 도메인, 모델 중에서 고른다.
 
-`dbt build`를 태스크 하나로 두는 게 가장 단순하다. 순서는 dbt가 알아서 한다. 중간에 실패하면 전부 다시 돌려야 할 것 같지만, dbt에는 `dbt retry`가 있다. 직전 실행의 `run_results.json`을 읽어 실패한 지점부터 이어서 돌린다. 단 재시도하는 워커에 그 파일이 남아 있어야 한다. 쿠버네티스처럼 태스크마다 컨테이너가 새로 뜨는 환경이면 `target/` 폴더를 외부 저장소에 보관해야 한다.
+`dbt build`를 태스크 하나로 두는 게 가장 단순하다. 순서는 dbt가 알아서 하고, 중간에 실패하면 `dbt retry`로 이어서 돌린다. 직전 실행의 `run_results.json`을 읽어 실패한 모델부터 시작하는 명령이라, 재시도하는 워커에 그 파일이 남아 있어야 한다. 쿠버네티스처럼 태스크마다 컨테이너가 새로 뜨는 환경이면 `target/` 폴더를 외부 저장소에 보관해야 한다.
 
-도메인별로 태스크를 나누면 재무와 마케팅을 따로 재시도하고 따로 스케줄할 수 있다. 대신 두 태그가 같은 상류를 공유할 때 누가 먼저 만들지를 Airflow에 직접 적어야 한다. dbt가 이미 아는 순서를 손으로 한 번 더 관리하는 셈이라, 모델이 늘면 어긋나기 쉽다.
+도메인별로 태스크를 나누면 재무와 마케팅을 따로 재시도하고 따로 스케줄할 수 있다. 대신 두 태그가 같은 upstream을 공유할 때 누가 먼저 만들지를 Airflow에 직접 적어야 한다. dbt가 이미 아는 순서를 손으로 한 번 더 관리하는 셈이라, 모델이 늘면 어긋나기 쉽다.
 
 모델마다 태스크를 만들고 싶으면 astronomer-cosmos 같은 도구가 `manifest.json`을 읽어 DAG를 만들어 준다. 어느 모델에서 실패했는지 Airflow 화면에서 바로 보이지만, 모델이 수백 개면 태스크도 수백 개가 되고 스케줄러 부담이 커진다.
 
-순서대로 시도해 보고 불편할 때 다음으로 넘어가면 된다. 처음부터 모델 단위로 쪼갤 이유는 별로 없다.
+처음에는 태스크 하나로 시작하고, 재시도나 스케줄을 따로 해야 할 때 나눈다.
 
 어느 쪽이든 다시 실행했을 때 결과가 같아야 한다. `table` 모델은 통째로 바뀌므로 괜찮다. `incremental` 모델은 `unique_key`가 없으면 재시도할 때마다 행이 늘어난다. Airflow의 `retries`를 켜기 전에 증분 모델부터 확인한다. 과거 구간을 다시 채울 때 주의할 점은 [백필 체크리스트](/adr/data-engineering/2026-003-backfill-checklist/)에 있다.
 
@@ -241,9 +241,9 @@ models:
     +persist_docs: { relation: true, columns: true }
 ```
 
-`dbt docs generate`가 만드는 문서 사이트는 모델 단위 계보까지 보여 준다. 컬럼 단위 계보는 dbt 플랫폼의 유료 기능이다. dbt Core만 쓴다면 별도 도구가 필요하다.
+`dbt docs generate`가 만드는 문서 사이트는 모델 단위 lineage까지 보여 준다. 컬럼 단위 lineage는 dbt 플랫폼의 유료 기능이다. dbt Core만 쓴다면 별도 도구가 필요하다.
 
-모델을 어떤 대시보드가 쓰는지는 dbt가 모른다. `exposures`에 적어 두면 계보에 나타난다.
+모델을 어떤 대시보드가 쓰는지는 dbt가 모른다. `exposures`에 적어 두면 lineage에 나타난다.
 
 ```yaml
 exposures:
@@ -277,9 +277,9 @@ for r in slowest:
 
 처음엔 이 정도로 충분하다. 결과를 BigQuery 테이블에 하루치씩 쌓기 시작하면 "이 모델이 언제부터 느려졌나"에 답할 수 있다. 직접 만들기 번거로우면 `dbt_artifacts`나 `elementary` 패키지가 적재를 대신해 준다.
 
-## 어디서부터 손댈까
+## 이미 돌아가는 프로젝트라면
 
-이미 돌아가는 프로젝트라면 환경 분리가 먼저다. 운영 테이블을 실수로 덮어쓰는 일이 가장 비싸다. 그다음이 전체 빌드 CI, 그다음이 폴더 정리다. 폴더를 옮기면서 모델 이름을 바꾸면 하류 쿼리와 대시보드가 깨지므로, CI가 있어야 안심하고 할 수 있다. 바뀐 것만 돌리는 CI와 태스크 분할은 실제로 느리다고 느낄 때 해도 늦지 않다.
+환경 분리, 전체 빌드 CI, 폴더 정리 순서로 한다. 운영 테이블을 덮어쓰는 사고가 가장 크기 때문에 환경 분리를 먼저 한다. 폴더를 옮기면서 모델 이름을 바꾸면 downstream 쿼리와 대시보드가 깨지므로, CI가 있어야 안심하고 할 수 있다. 바뀐 것만 돌리는 CI와 태스크 분할은 빌드가 실제로 느려졌을 때 추가한다.
 
 ## 참고
 

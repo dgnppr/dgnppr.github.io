@@ -1,8 +1,8 @@
 ---
 layout  : concept
 title   : 메달리언 실전 패턴과 안티패턴 SQL로 고도화하기
-date    : 2026-06-25 00:00:00 +0900
-updated : 2026-12-25 00:00:00 +0900
+date    : 2026-01-15 00:00:00 +0900
+updated : 2026-02-12 00:00:00 +0900
 tag     : data-architect data-architecture design-pattern medallion
 toc     : true
 comment : true
@@ -19,13 +19,13 @@ confidence     : medium
 * TOC
 {:toc}
 
-[메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)에서 변환을 어느 레이어에 둘지 정하는 기준을 다뤘다. 이 글은 그 기준을 SQL로 옮길 때 자주 틀리는 부분을 모은 것이다.
+[메달리언 레이어 무엇을 어디에 둘 것인가](/concept/data-architect/02_how_to_architect_medallion_well/)에서 정한 기준을 SQL로 옮기다 보면 자주 틀리는 부분이 있다. 이력을 쌓는 `MERGE`, 며칠 늦게 도착한 이벤트, 소스마다 다른 고객 번호 같은 것들이다.
 
-"변하는 차원은 이력으로 쌓는다"는 말은 쉽다. 그런데 `MERGE` 한 문장으로 옛 행을 닫고 새 행을 넣으려고 하면 생각보다 까다롭다. 여기서는 그런 구현 다섯 가지와, 숫자가 이상할 때 의심할 만한 실수 네 가지를 본다. 예시는 ERP, CRM, 매장 POS에서 주문이 들어오는 가상의 커머스 서비스이고, SQL은 BigQuery 문법이다.
+예제는 ERP, CRM, 매장 POS에서 주문이 들어오는 가상의 커머스 서비스로 만들었다. SQL은 BigQuery 문법이다.
 
 ## 검증한 다음에 게시하기 (Write-Audit-Publish)
 
-일별 GMV 마트를 이렇게 만들었다고 하자.
+일별 GMV 마트를 가장 단순하게 만들면 이렇다.
 
 ```sql
 CREATE OR REPLACE TABLE `proj.gold.daily_gmv` AS
@@ -35,7 +35,7 @@ WHERE is_completed
 GROUP BY dt;
 ```
 
-이 문장이 끝난 순간 결과가 대시보드에 보인다. 그 뒤에 검사를 돌려 문제를 찾아도 누군가 이미 틀린 숫자를 봤을 수 있다. 순서를 바꿔서 임시 테이블에 먼저 쓰고, 검사하고, 통과하면 교체한다.
+문장이 끝나는 순간 결과가 대시보드에 보인다. 그 뒤에 검사를 돌려 문제를 찾아도 누군가 이미 틀린 숫자를 봤을 수 있다. 순서를 바꿔서 임시 테이블에 먼저 쓰고, 검사하고, 통과하면 교체한다.
 
 ```sql
 -- 1. 임시 테이블에 쓴다
@@ -63,11 +63,11 @@ SELECT * FROM `proj.gold._staging_daily_gmv`;
 
 두 번째 검사가 있는 이유는 첫 번째만으로는 빈 결과를 못 잡기 때문이다. Silver 적재가 실패해 임시 테이블이 0행이면 "음수가 없다"는 검사는 통과한다. 그대로 게시하면 대시보드가 텅 빈다. 값에 대한 검사와 건수에 대한 검사는 항상 같이 둔다.
 
-## 바뀌는 속성을 이력으로 남기기 (SCD Type 2)
+## SCD Type 2를 MERGE 한 번으로 쓰기
 
 6월에 VIP가 된 고객의 등급을 `UPDATE`로 덮어쓰면 5월 매출까지 VIP 매출로 잡힌다. 구매 시점의 등급으로 집계하려면 옛 등급의 유효기간을 닫고 새 행을 추가해야 한다.
 
-이걸 `MERGE` 한 번으로 하려면 걸리는 점이 있다. source 한 행은 MATCHED와 NOT MATCHED 중 한쪽으로만 간다. 등급이 바뀐 고객은 기존 행과 매칭되므로 닫을 수는 있는데, 같은 행으로 새 이력을 넣을 수는 없다. 그래서 바뀐 고객만 source에 한 번 더 넣는다. 두 번째 사본은 매칭 키를 `NULL`로 둬서 반드시 `INSERT`로 가게 한다.
+그런데 `MERGE`에서 source 한 행은 MATCHED와 NOT MATCHED 중 한쪽으로만 간다. 등급이 바뀐 고객은 기존 행과 매칭되므로 닫을 수는 있는데, 같은 행으로 새 이력을 넣을 수는 없다. 그래서 바뀐 고객만 source에 한 번 더 넣는다. 두 번째 사본은 매칭 키를 `NULL`로 둬서 반드시 `INSERT`로 가게 한다.
 
 ```sql
 MERGE `proj.silver.dim_customer` T
@@ -101,14 +101,14 @@ A(GOLD에서 VIP로), B(VIP 그대로), C(신규) 세 고객으로 돌리면 결
 
 | customer_id | grade | valid_from | valid_to | is_current |
 |---|---|---|---|---|
-| A | GOLD | 2026-01-01 | 2026-06-10 | false |
-| A | VIP | 2026-06-10 | 9999-12-31 | true |
-| B | VIP | 2026-01-01 | 9999-12-31 | true |
-| C | GOLD | 2026-06-10 | 9999-12-31 | true |
+| A | GOLD | 2025-01-01 | 2025-06-10 | false |
+| A | VIP | 2025-06-10 | 9999-12-31 | true |
+| B | VIP | 2025-01-01 | 9999-12-31 | true |
+| C | GOLD | 2025-06-10 | 9999-12-31 | true |
 
 같은 배치를 다시 돌려도 네 행 그대로다. A의 현재 등급이 이미 VIP라 바뀐 것이 없다고 판단하기 때문이다.
 
-한계도 있다. 한 배치에 같은 고객의 변경이 두 번 들어 있으면 target 한 행에 source 두 행이 매칭되고, BigQuery는 `MERGE` 전체를 오류로 끝낸다. 미리 고객당 한 행으로 줄여야 한다. 그리고 변경이 순서대로 온다고 가정한다. 5월 변경이 6월 변경보다 늦게 도착하면 유효기간이 뒤집힌다. 소스가 변경 이력을 전부 준다면 `LEAD()`로 `valid_to`를 계산해 테이블을 통째로 다시 만드는 쪽이 더 단순하고 안전하다.
+한 배치에 같은 고객의 변경이 두 번 들어 있으면 target 한 행에 source 두 행이 매칭되고, BigQuery는 `MERGE` 전체를 오류로 끝낸다. 미리 고객당 한 행으로 줄여야 한다. 변경이 순서대로 들어와야 한다는 조건도 있다. 5월 변경이 6월 변경보다 늦게 도착하면 유효기간이 뒤집힌다. 소스가 변경 이력을 전부 준다면 `LEAD()`로 `valid_to`를 계산해 테이블을 통째로 다시 만드는 쪽이 더 단순하고 안전하다.
 
 조회할 때는 거래 시각이 유효기간 안에 드는지를 조인 조건에 넣는다.
 
@@ -123,11 +123,11 @@ LEFT JOIN `proj.silver.dim_customer` d
 
 `LEFT JOIN`인 이유는 첫 `valid_from`보다 앞선 주문 때문이다. 이력 적재를 6월에 시작했다면 5월 주문은 맞는 행이 없고, `JOIN`으로 쓰면 매출에서 빠진다.
 
-## 늦게 도착한 이벤트 받기
+## Late-arriving 이벤트 처리
 
 매장 POS가 이틀 동안 오프라인이었다가 복구되면 그제 거래가 오늘 한꺼번에 올라온다. 발생일이 오늘인 것만 읽는 배치는 이 거래를 영영 못 본다. 그제 실행 때는 아직 안 왔고, 오늘 실행에서는 날짜 조건에 걸러진다.
 
-읽는 기준과 쓰는 기준을 나누면 풀린다. 오늘 도착한 것을 읽어서, 각자의 발생일 파티션에 넣는다. 아래에서 `silver.orders`는 `completed_at` 날짜로 파티션돼 있고 `@run_date`는 실행 기준일이다.
+그래서 읽을 때는 도착일을, 쓸 때는 발생일을 기준으로 삼는다. 오늘 도착한 것을 읽어서 각자의 발생일 파티션에 넣는다. 아래에서 `silver.orders`는 `completed_at` 날짜로 파티션돼 있고 `@run_date`는 실행 기준일이다.
 
 ```sql
 MERGE `proj.silver.orders` T
@@ -147,7 +147,7 @@ WHEN NOT MATCHED THEN
 
 `ON`에 `completed_at` 범위를 넣은 건 비용 때문이다. 키만 비교하면 BigQuery가 매칭할 행을 찾느라 `orders`의 전체 파티션을 읽는다. source가 이미 최근 3일치만 담고 있으니 target을 같은 범위로 잘라도 결과는 같다. `CURRENT_TIMESTAMP()` 대신 `@run_date`를 쓴 건 어제 실행분을 오늘 다시 돌려도 같은 범위를 읽게 하려는 것이다.
 
-3일이라는 숫자는 근거를 가지고 정해야 한다. Bronze에 도착 시각과 발생 시각이 둘 다 있으니 분포를 바로 볼 수 있다.
+3일은 예시로 잡은 값이다. Bronze에 도착 시각과 발생 시각이 둘 다 있으니 실제 지연 분포를 보고 정한다.
 
 ```sql
 SELECT
@@ -157,11 +157,11 @@ FROM `proj.bronze.pos_purchases`
 WHERE _ingested_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 90 DAY);
 ```
 
-범위를 어떻게 잡아도 그보다 늦는 이벤트는 있다. 위 `MERGE`는 그걸 말없이 버린다. 조건을 뒤집어 3일이 넘은 이벤트를 별도 테이블에 쌓고 건수를 봐야 한다.
+범위를 어떻게 잡아도 그보다 늦는 이벤트는 있다. 위 `MERGE`는 그걸 에러 없이 버린다. 조건을 뒤집어 3일이 넘은 이벤트를 별도 테이블에 쌓고 건수를 봐야 한다.
 
-그리고 Silver만 고치면 끝이 아니다. 그제 거래가 들어왔다면 그제의 `daily_gmv`는 이미 틀린 숫자다. 이번에 들어온 이벤트의 발생일 목록을 뽑아 그 날짜들의 Gold를 다시 계산하는 단계가 뒤에 있어야 한다.
+Silver를 고친 뒤에는 Gold도 다시 계산한다. 그제 거래가 들어왔다면 그제의 `daily_gmv`는 이미 틀린 숫자다. 이번에 들어온 이벤트의 발생일 목록을 뽑아 그 날짜들만 다시 돌리면 된다.
 
-## 소스마다 다른 고객 번호 합치기
+## 소스마다 다른 고객 번호 합치기 (Identity Resolution)
 
 같은 사람이 ERP에서는 `user_id`, CRM에서는 `member_no`, POS에서는 전화번호 해시로 들어온다. 소스 키로 고객 수를 세면 한 명이 세 명이 된다. Silver에 매핑 테이블을 두고 하나의 ID로 묶는다.
 
@@ -182,15 +182,15 @@ WHEN NOT MATCHED THEN
 
 이메일을 바꾼 고객이 있을 수 있으므로 처음 관측된 이메일로 고정했다. 최신 이메일을 쓰면 고객이 이메일을 바꿀 때마다 ID가 달라지고, 과거 집계와 이어지지 않는다.
 
-이 방법은 식별자가 이메일 하나일 때까지만 통한다. 전화번호로만 들어오는 POS 고객은 같은 사람이어도 다른 ID를 받는다. 이럴 때는 "ERP 번호와 이메일", "CRM 번호와 이메일", "CRM 번호와 전화번호"처럼 함께 관측된 식별자 쌍을 선으로 잇고, 이어진 덩어리마다 ID 하나를 준다.
+이 방법은 식별자가 이메일 하나일 때까지만 통한다. 전화번호로만 들어오는 POS 고객은 같은 사람이어도 다른 ID를 받는다. 이럴 때는 "ERP 번호와 이메일", "CRM 번호와 이메일", "CRM 번호와 전화번호"처럼 함께 관측된 식별자 쌍을 선으로 잇고, 연결된 묶음(connected component)마다 ID 하나를 준다.
 
-여기서 조심할 것이 과잉 병합이다. 매장 직원이 전화번호 칸에 `010-0000-0000`을 넣기 시작하면 서로 모르는 고객 수천 명이 한 덩어리가 된다. 식별자 하나에 연결된 고객 수의 상한을 정해 두고, 넘는 값은 연결에 쓰지 않는다. 나뉜 고객을 나중에 합치기는 쉽지만, 잘못 합쳐진 고객을 떼어 내려면 과거 집계를 전부 다시 해야 한다. 확신이 없으면 합치지 않는 쪽을 고른다.
+이 방식에서는 다른 사람이 하나로 합쳐지는 일(over-merge)이 생기기 쉽다. 매장 직원이 전화번호 칸에 `010-0000-0000`을 넣기 시작하면 서로 모르는 고객 수천 명이 한 ID로 묶인다. 식별자 하나에 연결된 고객 수의 상한을 정해 두고, 넘는 값은 연결에 쓰지 않는다. 나뉜 고객을 나중에 합치기는 쉽지만, 잘못 합쳐진 고객을 떼어 내려면 과거 집계를 전부 다시 해야 한다. 확신이 없으면 합치지 않는 쪽을 고른다.
 
 매핑이 없는 주문은 `canonical_customer_id`가 `NULL`로 남고 고객 수에서 빠진다. 이 비율도 같이 지켜본다.
 
 ## 지표는 한 번만 정의하기 (Gold 2-Tier)
 
-마케팅 마트와 재무 마트가 각자 `SUM(amount)`를 계산하면 언젠가 두 숫자가 달라진다. 한쪽이 취소를 빼기 시작하는 순간이다. 그래서 Gold를 둘로 나눈다. 아래층에는 지표를 한 번씩만 정의하고, 위층의 마트는 그걸 가져다 조립만 한다.
+마케팅 마트와 재무 마트가 각자 `SUM(amount)`를 계산하면, 한쪽이 취소를 빼기 시작할 때 두 숫자가 달라진다. 그래서 Gold를 둘로 나눈다. 아래층에는 지표를 한 번씩만 정의하고, 위층의 마트는 그걸 가져다 조립만 한다.
 
 ```sql
 -- 지표 테이블: GMV의 정의는 여기에만 있다
@@ -225,7 +225,7 @@ GROUP BY dt;
 
 ### 어느 날부터 완료 주문이 줄었다
 
-ERP가 업그레이드되면서 상태 코드 `CM`이 새로 생겼다고 하자. `CASE`문의 `ELSE NULL`로 떨어지고 에러는 나지 않는다. 완료 주문만 조금 줄어든다.
+ERP가 업그레이드되면서 상태 코드 `CM`이 새로 생기면 `CASE`문의 `ELSE NULL`로 떨어진다. 에러는 나지 않고 완료 주문만 조금 줄어든다.
 
 ```sql
 ASSERT NOT EXISTS (
@@ -247,14 +247,14 @@ BEGIN TRANSACTION;
 
 DELETE FROM `proj.silver.orders`
 WHERE source_system = 'erp'
-  AND completed_at >= TIMESTAMP('2026-06-01', 'Asia/Seoul')
-  AND completed_at <  TIMESTAMP('2026-06-08', 'Asia/Seoul');
+  AND completed_at >= TIMESTAMP('2025-06-01', 'Asia/Seoul')
+  AND completed_at <  TIMESTAMP('2025-06-08', 'Asia/Seoul');
 
 INSERT INTO `proj.silver.orders` (order_id, source_system, amount, completed_at)
 SELECT order_id, 'erp', amount, event_at
 FROM `proj.bronze.erp_orders`
-WHERE event_at >= TIMESTAMP('2026-06-01', 'Asia/Seoul')
-  AND event_at <  TIMESTAMP('2026-06-08', 'Asia/Seoul')
+WHERE event_at >= TIMESTAMP('2025-06-01', 'Asia/Seoul')
+  AND event_at <  TIMESTAMP('2025-06-08', 'Asia/Seoul')
 QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY _ingested_at DESC) = 1;
 
 COMMIT TRANSACTION;
@@ -266,16 +266,16 @@ COMMIT TRANSACTION;
 
 ### 같은 GMV인데 마트마다 1~2% 다르다
 
-정의가 갈라진 것이다. 양쪽 쿼리의 `WHERE`를 비교하면 대개 취소, 테스트 주문, 부가세 중 하나에서 차이가 난다. 어느 쪽이 맞는지 따지기 전에 둘 다 필요한 숫자인지 먼저 묻는다. 둘 다 필요하면 `gmv`와 `gmv_incl_cancelled`로 이름을 나눈다. 이름이 같은 채로 두면 다음 사람이 또 같은 회의를 한다.
+양쪽 쿼리의 `WHERE`를 비교하면 대개 취소, 테스트 주문, 부가세 중 하나에서 차이가 난다. 어느 쪽이 맞는지 따지기 전에 둘 다 필요한 숫자인지 먼저 묻는다. 둘 다 필요하면 `gmv`와 `gmv_incl_cancelled`로 이름을 나눈다.
 
-`mart_sales_v7_finance` 같은 테이블이 늘어나고 있다면 곧 같은 문제를 겪는다. 요청이 올 때마다 Silver에서 새로 집계하고 있다는 뜻이다. 새 마트를 만들기 전에 필요한 지표가 이미 있는지 찾아보고, 없으면 마트가 아니라 지표 테이블에 먼저 추가한다.
+`mart_sales_v7_finance` 같은 테이블이 늘어나는 것도 원인이 같다. 요청이 올 때마다 Silver에서 새로 집계하고 있는 것이다. 새 마트를 만들기 전에 필요한 지표가 이미 있는지 찾아보고, 없으면 마트가 아니라 지표 테이블에 먼저 추가한다.
 
-## 무엇부터 적용할까
+## 적용 순서
 
-다섯 가지를 한꺼번에 도입할 필요는 없다. 검증 후 게시와 시간대 통일이 가장 싸고 효과가 빠르다. 등급이나 카테고리처럼 덮어쓰고 있는 속성이 있다면 이력 적재를 그다음에 시작한다. 지나간 이력은 되살릴 수 없으므로 늦을수록 손해다. 지표 테이블 분리는 같은 지표를 쓰는 마트가 두 개가 되는 시점이면 충분하다. 고객 식별자 통합은 가장 오래 걸리고 틀렸을 때 되돌리기도 어려우니, 고객 수가 실제 의사결정에 쓰이는지부터 확인하고 시작한다.
+검증 후 게시와 시간대 통일은 작업량이 적으니 먼저 한다. 등급이나 카테고리처럼 덮어쓰고 있는 속성이 있다면 이력 적재를 그다음에 시작한다. 지나간 이력은 되살릴 수 없다. 지표 테이블 분리는 같은 지표를 쓰는 마트가 두 개가 되는 시점이면 충분하다. 고객 ID 통합은 가장 오래 걸리고 틀렸을 때 되돌리기도 어려우니, 고객 수가 실제 의사결정에 쓰이는지부터 확인하고 시작한다.
 
 ## 참고
 
-- Kimball & Ross, *The Data Warehouse Toolkit* (Wiley): SCD Type 2, 공통 차원
+- Kimball & Ross, *The Data Warehouse Toolkit* (Wiley): SCD Type 2, conformed dimension
 - Google Cloud, [BigQuery DML: MERGE](https://cloud.google.com/bigquery/docs/reference/standard-sql/dml-syntax#merge_statement)
 - Google Cloud, [HyperLogLog++ functions](https://cloud.google.com/bigquery/docs/reference/standard-sql/hll_functions)
