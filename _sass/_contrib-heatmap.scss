@@ -1,5 +1,6 @@
 .contrib-heatmap {
-    margin-bottom: 24px;
+    text-align: left;
+    margin-bottom: 44px;
 
     &__title {
         font-size: 13px;
@@ -113,18 +114,19 @@
     }
 
     &__cell {
+        box-sizing: border-box; /* 테두리가 칸 크기를 넘겨 간격이 사라지지 않게 */
         width: 10px;
         height: 10px;
         border-radius: 2px;
-        background: var(--color-surface-muted);
-        border: 1px solid var(--color-border-subtle);
+        background: var(--color-heat-0);
+        border: 1px solid var(--color-heat-0-border);
 
         &[data-date] { cursor: pointer; }
 
-        &--1 { background: color-mix(in srgb, var(--color-accent) 25%, var(--color-surface-muted)); border-color: transparent; }
-        &--2 { background: color-mix(in srgb, var(--color-accent) 50%, var(--color-surface-muted)); border-color: transparent; }
-        &--3 { background: color-mix(in srgb, var(--color-accent) 75%, var(--color-surface-muted)); border-color: transparent; }
-        &--4 { background: var(--color-accent); border-color: transparent; }
+        &--1 { background: var(--color-heat-1); border-color: transparent; }
+        &--2 { background: var(--color-heat-2); border-color: transparent; }
+        &--3 { background: var(--color-heat-3); border-color: transparent; }
+        &--4 { background: var(--color-heat-4); border-color: transparent; }
         &--empty { background: transparent; border-color: transparent; visibility: hidden; cursor: default; }
     }
 

@@ -53,64 +53,7 @@
     fill: #60a5fa;
 }
 
-// 헤더 우측 네비게이션 드롭다운
-.header-nav-wrap {
-    position: relative;
-}
-
-.header-nav-dropdown {
-    display: none;
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    min-width: 140px;
-    padding: 4px;
-    z-index: 200;
-
-    &.is-open {
-        display: flex;
-        flex-direction: column;
-    }
-}
-
-.header-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    font-size: 0.82rem;
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    border-radius: 5px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.1s, color 0.1s;
-    white-space: nowrap;
-    width: 100%;
-    text-align: left;
-
-    &:link, &:visited { color: var(--color-text-secondary); }
-    &:hover {
-        background: var(--color-surface-hover);
-        color: var(--color-interactive);
-    }
-
-    .fa-brain {
-        color: var(--color-surface);
-        -webkit-text-stroke: 1.5px var(--color-text-secondary);
-    }
-    &:hover .fa-brain {
-        -webkit-text-stroke: 1.5px var(--color-interactive);
-    }
-}
-
-// 검색/그래프 토글 버튼 (button, a 공용)
+// 헤더 아이콘 버튼 (테마 전환, 검색)
 .header-search-toggle {
     background: none;
     border: none;
@@ -126,22 +69,6 @@
     transition: color 0.2s;
 
     &:hover { color: var(--color-interactive); }
-
-    // FA 아이콘 크기를 SVG 아이콘(15px)과 통일
-    .header-icon-unified {
-        font-size: 15px;
-        line-height: 1;
-    }
-
-    // brain icon: outline-only (fill masked to background color)
-    .fa-brain {
-        color: var(--color-surface);
-        -webkit-text-stroke: 2px var(--color-text-secondary);
-    }
-    &:hover .fa-brain {
-        color: var(--color-surface);
-        -webkit-text-stroke: 2px var(--color-interactive);
-    }
 
     &:focus-visible {
         outline: 2px solid var(--color-accent);
@@ -174,14 +101,18 @@
 
 // 검색 카드
 div.search {
+    display: flex;
+    flex-direction: column;
     background: var(--color-surface);
-    border-radius: 12px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 14px;
     box-shadow: var(--shadow-card);
     width: calc(100% - 32px);
-    max-width: 560px;
+    max-width: 600px;
+    max-height: calc(100vh - 96px);
     overflow: hidden;
     position: relative;
-    transform: translateY(-10px);
+    transform: translateY(-8px);
     transition: transform 0.2s ease;
 
     .searchbox-wrapper.is-open & {
@@ -192,13 +123,13 @@ div.search {
 .search-input-row {
     display: flex;
     align-items: center;
-    padding: 0 16px;
-    gap: 10px;
+    padding: 0 14px 0 18px;
+    gap: 12px;
+    flex-shrink: 0;
 }
 
 .search-icon {
-    color: var(--color-text-placeholder);
-    font-size: 14px;
+    color: var(--color-text-tertiary);
     flex-shrink: 0;
 }
 
@@ -206,35 +137,38 @@ div.search {
     box-sizing: border-box;
     background: transparent;
     flex: 1;
-    padding: 16px 0 16px 2px;
+    min-width: 0;
+    height: 56px;
+    padding: 0;
     border: none;
-    font-size: 16px;
+    font-family: inherit;
+    font-size: 17px;
     outline: none;
     color: var(--color-text-heading);
     -webkit-appearance: none;
-    min-width: 0;
 
     &::placeholder {
-        color: var(--color-text-placeholder);
+        color: var(--color-text-tertiary);
     }
 }
 
 .search-close {
-    background: none;
-    border: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 6px;
     cursor: pointer;
-    padding: 4px 8px;
-    color: var(--color-text-placeholder);
-    font-size: 14px;
-    flex-shrink: 0;
-    border-radius: 4px;
+    padding: 5px 8px;
+    color: var(--color-text-tertiary);
+    font-family: inherit;
+    font-size: 11px;
     line-height: 1;
-    transition: color 0.15s ease, background 0.15s ease;
+    flex-shrink: 0;
     outline: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-        color: var(--color-text-secondary);
-        background: var(--color-surface-muted);
+        color: var(--color-text-primary);
+        border-color: var(--color-border);
     }
 
     &:focus-visible {
@@ -243,93 +177,43 @@ div.search {
     }
 }
 
-.search-quick-label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-tertiary);
-    padding: 8px 14px 4px;
-}
-
-.search-quick-action {
-    width: 100%;
-    text-align: left;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-}
-
-.search-quick-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    color: var(--color-text-secondary);
-    flex-shrink: 0;
-
-    svg, i { display: block; }
-}
-
-// 검색 결과
+// 검색 결과: 입력칸 바로 아래에 나오고, 길면 이 안에서만 스크롤된다
 .search-results {
     display: none;
-    max-height: 360px;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 340px;
     overflow-y: auto;
-    border-top: 1px solid var(--color-border-subtle);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0 8px 8px;
 
-    &.is-open {
-        display: block;
-    }
+    &.is-open { display: block; }
 }
 
 .search-result-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 20px;
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
     text-decoration: none;
-    color: var(--color-text-heading);
-    border-bottom: 1px solid var(--color-border-subtle);
-    font-size: 14px;
-    transition: background 0.1s ease;
 
-    &:last-child {
-        border-bottom: none;
-    }
-
-    &:hover {
-        background: var(--color-surface-hover);
-    }
-}
-
-.search-result-type {
-    font-size: 10px;
-    font-weight: 600;
-    color: #fff;
-    background-color: #999;
-    border-radius: 4px;
-    padding: 2px 6px;
-    flex-shrink: 0;
-    letter-spacing: 0.02em;
-
-    &.type-index { background-color: var(--color-badge-index); }
-    &.type-concept  { background-color: var(--color-badge-concept); }
-    &.type-blog  { background-color: var(--color-badge-blog); }
-    &.type-tag   { background-color: var(--color-badge-tag); }
-}
-
-.search-result-main {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
+    &, &:link, &:visited { color: var(--color-text-heading); }
+    &.is-active { background: var(--color-surface-active); }
 }
 
 .search-result-title {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.search-result-snippet {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -338,33 +222,60 @@ div.search {
 .search-result-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 8px;
+    margin-top: 3px;
 }
 
 .search-result-tag {
-    font-size: 10px;
+    font-size: 11.5px;
     color: var(--color-text-tertiary);
-    background: var(--color-surface-muted);
-    border-radius: 3px;
-    padding: 1px 5px;
-    flex-shrink: 0;
 }
 
 .search-no-result {
-    padding: 20px;
+    padding: 18px 12px 20px;
     font-size: 14px;
-    color: var(--color-text-placeholder);
-    text-align: center;
+    color: var(--color-text-secondary);
 }
 
-.search-result-snippet {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
+// 검색창 안의 Graph. 검색과 연결하지 않고 보여 주기만 한다
+.search-graph {
+    position: relative;
+    flex: 0 0 auto;
+    height: 290px;
+    margin: 0 8px 8px;
+    border-radius: 8px;
+    overflow: hidden;
+
+    &__canvas {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    &__expand {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        z-index: 2;
+        display: flex;
+        padding: 7px;
+        border: none;
+        border-radius: 6px;
+        background: none;
+        color: #a9b0bb;
+        cursor: pointer;
+        transition: color 0.15s, background 0.15s;
+
+        &:hover, &:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.12); outline: none; }
+    }
+
+    // 창이 낮으면 검색 중에는 결과만 보여 준다
+    @media (max-height: 640px) {
+        .search-results.is-open ~ & { display: none; }
+    }
 }
 
+@media (max-width: 600px) {
+    .searchbox-wrapper { padding-top: 16px; }
+    .search-graph { height: 250px; }
+}

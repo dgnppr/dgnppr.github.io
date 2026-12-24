@@ -266,6 +266,7 @@ function collectData(file) {
         parsed.snippet = parts.slice(2).join('---')
             .replace(/\*\s*TOC\s*\n\{:toc\}/g, '')
             .replace(/<!--[\s\S]*?-->/g, '')
+            .replace(/\{%[\s\S]*?%\}/g, '')          // {% raw %} 같은 Liquid 태그
             .replace(/```[\s\S]*?```/g, '')
             .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
             .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')

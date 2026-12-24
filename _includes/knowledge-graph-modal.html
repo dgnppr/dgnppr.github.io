@@ -1,31 +1,28 @@
-<!-- 전체 지식 그래프 모달 (전역 컴포넌트) -->
-<div id="kg-modal-overlay" class="kg-modal-overlay" role="dialog" aria-modal="true" aria-label="전체 지식 그래프">
+<!-- 전체 Graph 창 (전역 컴포넌트) -->
+<div id="kg-modal-overlay" class="kg-modal-overlay" role="dialog" aria-modal="true" aria-label="Graph">
     <div class="kg-modal">
         <div class="kg-modal__header">
-            <span class="kg-modal__title">Knowledge Graph</span>
+            <div class="window-lights">
+                <button type="button" class="window-light window-light--close" id="kg-modal-close" aria-label="닫기" title="닫기">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.6 3.6l4.8 4.8M8.4 3.6L3.6 8.4"/></svg>
+                </button>
+                <button type="button" class="window-light window-light--mini" id="kg-modal-mini" aria-label="작은 창으로 보기" title="작은 창으로 보기" aria-pressed="false">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6h6"/></svg>
+                </button>
+                <button type="button" class="window-light window-light--full" id="kg-modal-full" aria-label="전체 화면" title="전체 화면" aria-pressed="false">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path class="is-fill" d="M3.2 7.2V3.2h4zM8.8 4.8v4h-4z"/></svg>
+                </button>
+            </div>
+            <span class="kg-modal__title">Graph</span>
             <div class="kg-modal__search-wrap">
-                <svg class="kg-modal__search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.2" y1="10.2" x2="14" y2="14"/>
+                <svg class="kg-modal__search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/>
                 </svg>
-                <input id="modal-kg-search" class="kg-modal__search" type="text" placeholder="제목 · 태그 검색..." autocomplete="off">
+                <input id="modal-kg-search" class="kg-modal__search" type="text" placeholder="제목 · 태그 검색" aria-label="Graph에서 제목·태그 검색" autocomplete="off" spellcheck="false">
             </div>
-            <button class="kg-modal__close" id="kg-modal-close" aria-label="닫기">
-                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                    <line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/>
-                </svg>
-            </button>
         </div>
-        <div class="kg-modal__body">
-            <div id="modal-kg-container" class="kg-modal__graph">
-                <div class="kg-modal__hint" aria-hidden="true">드래그로 이동 &middot; 스크롤로 확대/축소 &middot; 클릭으로 연결 보기</div>
-            </div>
-            <div class="kg-modal__panel">
-                <div class="kg-modal__panel-header">
-                    <span class="kg-modal__panel-title">카테고리</span>
-                    <span id="modal-kg-stats" class="kg-modal__stats"></span>
-                </div>
-                <div id="modal-kg-groups" class="kg-modal__groups"></div>
-            </div>
+        <div id="modal-kg-container" class="kg-modal__graph">
+            <div class="kg-modal__hint" aria-hidden="true">드래그로 이동 &middot; 스크롤로 확대/축소 &middot; 클릭으로 연결 보기</div>
         </div>
     </div>
 </div>
@@ -36,30 +33,26 @@
     var closeBtn = document.getElementById('kg-modal-close');
     var searchEl = document.getElementById('modal-kg-search');
     var graphEl  = document.getElementById('modal-kg-container');
-    var groupsEl = document.getElementById('modal-kg-groups');
-    var statsEl  = document.getElementById('modal-kg-stats');
+    var miniBtn  = document.getElementById('kg-modal-mini');
+    var fullBtn  = document.getElementById('kg-modal-full');
     if (!overlay) return;
 
     /* undefined = 아직 init 안 함, null = 전체 그래프, 문자열 = 해당 slug focus */
     var currentFocus = undefined;
 
-    /* focus 있으면 미니 그래프처럼 연결 노드만, 없으면 전체(카테고리 패널) */
+    /* focus 있으면 미니 그래프처럼 연결 노드만, 없으면 전체 */
     function doInit(focusSlug) {
         if (!window.KnowledgeGraph3D || !window.KnowledgeGraph3D.init) return;
         var extra = window.KG_EXTRA_OPTS || {};
         var base = focusSlug
-            ? { container: graphEl, search: searchEl, focusSlug: focusSlug, miniMode: true, groups: null, stats: null }
-            : { container: graphEl, search: searchEl, groups: groupsEl, stats: statsEl };
+            ? { container: graphEl, search: searchEl, focusSlug: focusSlug, miniMode: true }
+            : { container: graphEl, search: searchEl };
         window.KnowledgeGraph3D.init(Object.assign(base, extra));
         currentFocus = focusSlug || null;
     }
 
-    /* d3 → knowledge-graph-3d.js 순차 로드 후, 모드 바뀌면 재init */
-    function loadAndInit(focusSlug) {
-        var want = focusSlug || null;
-        function run() {
-            if (currentFocus !== want) doInit(want);
-        }
+    /* d3 → knowledge-graph-3d.js 순차 로드. 검색창의 축소판 Graph도 같이 쓴다 */
+    function loadGraphLib(run) {
         function loadKg() {
             if (window.KnowledgeGraph3D && window.KnowledgeGraph3D.init) { run(); return; }
             var s = document.createElement('script');
@@ -73,12 +66,37 @@
         s.onload = loadKg;
         document.head.appendChild(s);
     }
+    window.loadKnowledgeGraph = loadGraphLib;
+
+    /* 모드가 바뀌었을 때만 재init */
+    function loadAndInit(focusSlug) {
+        var want = focusSlug || null;
+        loadGraphLib(function () {
+            if (currentFocus !== want) doInit(want);
+        });
+    }
+
+    /* 창 크기: '' 기본, 'mini' 오른쪽 아래 작은 창(뒤 페이지를 계속 쓸 수 있다), 'full' 화면 전체 */
+    function setSize(size) {
+        overlay.classList.toggle('is-mini', size === 'mini');
+        overlay.classList.toggle('is-full', size === 'full');
+        overlay.setAttribute('aria-modal', size === 'mini' ? 'false' : 'true');
+        miniBtn.setAttribute('aria-pressed', String(size === 'mini'));
+        fullBtn.setAttribute('aria-pressed', String(size === 'full'));
+        miniBtn.title = size === 'mini' ? '원래 크기로' : '작은 창으로 보기';
+        fullBtn.title = size === 'full' ? '원래 크기로' : '전체 화면';
+        miniBtn.setAttribute('aria-label', miniBtn.title);
+        fullBtn.setAttribute('aria-label', fullBtn.title);
+        window.lockPageScroll(size !== 'mini');
+        window.dispatchEvent(new Event('resize'));   // 캔버스를 새 크기에 맞춘다
+    }
+    miniBtn.addEventListener('click', function () { setSize(overlay.classList.contains('is-mini') ? '' : 'mini'); });
+    fullBtn.addEventListener('click', function () { setSize(overlay.classList.contains('is-full') ? '' : 'full'); });
 
     function openModal(focusSlug) {
         var want = focusSlug || null;
         overlay.classList.add('is-open');
-        overlay.classList.toggle('is-focus', !!want);   // focus 모드: 카테고리 패널 숨김
-        document.body.style.overflow = 'hidden';
+        setSize('');
         if (searchEl) { searchEl.value = ''; searchEl.focus(); }
         document.querySelectorAll('.graph-tooltip').forEach(function (tip) {
             tip.classList.remove('is-visible');
@@ -92,7 +110,9 @@
 
     function closeModal() {
         overlay.classList.remove('is-open');
-        document.body.style.overflow = '';
+        if (window.KnowledgeGraph3D) window.KnowledgeGraph3D.destroy(graphEl);   // 닫힌 동안 그리지 않는다
+        currentFocus = undefined;
+        window.lockPageScroll(false);
         document.querySelectorAll('.graph-tooltip').forEach(function (tip) {
             tip.classList.remove('is-visible');
         });
@@ -109,7 +129,7 @@
             openModal(nameEl && nameEl.value ? nameEl.value : null);
             return;
         }
-        /* 햄버거·홈 확대 → 전체 그래프 (변형 없음) */
+        /* 검색창·홈 확대 → 전체 그래프 (변형 없음) */
         if (e.target.closest('[data-kg-open]')) {
             e.preventDefault();
             openModal(null);
@@ -118,7 +138,7 @@
 
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeModal();
+        if (e.target === overlay && !overlay.classList.contains('is-mini')) closeModal();
     });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && overlay.classList.contains('is-open')) closeModal();

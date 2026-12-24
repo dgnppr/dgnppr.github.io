@@ -64,7 +64,6 @@
   </button>
 </div>
 <div>
-    <div class="newsletter-subscribe">
     {% if page.url == "/" %}
     {% assign heatmap_docs = site.concept | concat: site.insight | concat: site.problem | concat: site.tool | concat: site.event | concat: site.adr %}
     {% assign heatmap_docs = heatmap_docs | where: "public", true | where_exp: "item", "item.layout != 'category'" %}
@@ -175,35 +174,6 @@
     </div>
     <script src="/js/contrib-heatmap.js"></script>
     {% endif %}
-      <hr class="newsletter-subscribe__divider">
-      <div class="newsletter-subscribe__card">
-        <div class="newsletter-subscribe__header">
-          <svg class="newsletter-subscribe__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <div>
-            <p class="newsletter-subscribe__title">새 글 알림 받기</p>
-            <p class="newsletter-subscribe__desc">새 글이 발행되면 이메일로 알려드립니다.</p>
-          </div>
-        </div>
-        <form
-          class="newsletter-subscribe__form"
-          action="https://fea5a0fa.sibforms.com/serve/MUIFAKShPiXOd-2qMOmKYUDkRvIQzVwvyuALYorxBPUFz_-JYj0IkB61_rLgpBrMGH8GfmEtvGeVCCBba5eL-EDcMddYunOERM2ydRYGqWRyddyMMHzvDapqB9iTPVb03ToScmYQBNcYeZT5i8GBIkEQCQEqsgCBmr2Ch4mbr7-o8Q-bomHcyXrSOZZiIWG9v2p6K2dEnjCvuERcgA=="
-          method="post"
-          novalidate
-        >
-          <div class="newsletter-subscribe__input-row" id="newsletter-input-row">
-            <input type="email" name="EMAIL" id="newsletter-email" placeholder="이메일" aria-label="이메일 주소" aria-describedby="newsletter-email-error" oninput="document.querySelector('.newsletter-subscribe__form button[type=submit]').disabled=(!this.value.trim()||!this.checkValidity()||!document.getElementById('newsletter-consent').checked)" />
-            <button type="submit" disabled>구독하기</button>
-          </div>
-          <p class="newsletter-subscribe__error" id="newsletter-email-error" aria-live="polite" role="alert"></p>
-          <label class="newsletter-subscribe__consent">
-            <input type="checkbox" id="newsletter-consent" onchange="var e=document.getElementById('newsletter-email');document.querySelector('.newsletter-subscribe__form button[type=submit]').disabled=(!this.checked||!e.value.trim()||!e.checkValidity())" />
-            <span>(필수) 뉴스레터 수신을 위한 개인정보 수집 및 이용에 동의합니다.</span>
-          </label>
-          <input type="text" name="email_address_check" value="" style="display:none">
-          <input type="hidden" name="locale" value="en">
-        </form>
-      </div>
-    </div>
     <div class="social-media-links">
         <a href="mailto:dgnppr@gmail.com" target="_blank"><i class="fas fa-envelope"></i></a>
         <a href="https://linkedin.com/in/{{ site.linkedin_username }}" target="_blank"><i class="fab fa-linkedin"></i></a>
@@ -227,35 +197,6 @@
     <script src="/js/code-copy.js"></script>
 </div>
 <script src="/js/lightbox.js"></script>
-<script>
-  document.querySelector('.newsletter-subscribe__form').addEventListener('submit', function(e) {
-    var input = document.getElementById('newsletter-email');
-    var error = document.getElementById('newsletter-email-error');
-    var val = input.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-      e.preventDefault();
-      error.textContent = '올바른 이메일 형식이 아닙니다.';
-      input.classList.add('is-error');
-      input.focus();
-      return;
-    }
-    error.textContent = '';
-    input.classList.remove('is-error');
-  });
-  document.getElementById('newsletter-email').addEventListener('input', function() {
-    this.classList.remove('is-error');
-    document.getElementById('newsletter-email-error').textContent = '';
-  });
-
-  if (new URLSearchParams(location.search).get('subscribed') === 'true') {
-    var toast = document.createElement('div');
-    toast.textContent = '구독이 완료되었습니다.';
-    toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#4a9eff;color:#fff;padding:12px 28px;border-radius:6px;font-size:14px;font-weight:500;letter-spacing:0.01em;z-index:9999;opacity:1;transition:opacity 0.5s;box-shadow:0 4px 12px rgba(74,158,255,0.3)';
-    document.body.appendChild(toast);
-    history.replaceState(null, '', location.pathname);
-    setTimeout(function() { toast.style.opacity = '0'; setTimeout(function() { toast.remove(); }, 500); }, 3000);
-  }
-</script>
 <script src="/js/heading-anchor.js"></script>
 <script src="/js/code-enhance.js"></script>
 </footer>

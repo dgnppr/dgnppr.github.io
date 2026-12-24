@@ -33,14 +33,16 @@ $dark-color:        #1E1F22;
 
     --color-surface:             #FFFFFF;
     --color-surface-hover:       #f8f8fb;
+    --color-surface-active:      #eef2fb;
     --color-surface-muted:       #f0f0f0;
     --color-surface-code:        #E6E6E6;
 
     --color-border:              #d0d0d0;
     --color-border-subtle:       #f0f0f0;
-    --color-border-table:        #d1d5db;
-    --color-table-head-bg:       #374151;
-    --color-table-head-text:     #ffffff;
+    --color-border-table:        #e5e7eb;
+    --color-table-head-bg:       #f5f6f8;
+    --color-table-head-text:     var(--color-text-heading);
+    --color-table-head-line:     #c3c8d0;
 
     --color-tag-bg:              #eff6ff;
     --color-tag-border:          #dbeafe;
@@ -72,8 +74,25 @@ $dark-color:        #1E1F22;
     --color-entity-blog:         #059669;
     --color-entity-blog-bg:      #ecfdf5;
 
+    // 지식 그래프 우주 배경: 두 테마 모두 어둡되, 흰 페이지 위에서 튀지 않게 라이트는 차콜
+    --color-window-bar:          #f6f6f8;
+    --color-kg-space:            #2f2f2f;
+    --color-kg-space-glow:       #3a3a3a;
+
+    // 활동 히트맵: 하루 1편(1단계)도 빈 칸과 바로 구분되게
+    --color-heat-0:              #f1f2f4;
+    --color-heat-0-border:       rgba(0, 0, 0, 0.06);
+    --color-heat-1:              #8fb6fd;
+    --color-heat-2:              #5a8ff5;
+    --color-heat-3:              #3468e0;
+    --color-heat-4:              #1d4ed8;
+
     --shadow-card:               0 24px 64px rgba(0, 0, 0, 0.22);
     --color-overlay:             rgba(0, 0, 0, 0.45);
+    --color-scroll-thumb:        #c9cdd4;
+
+    scrollbar-color: var(--color-scroll-thumb) transparent;   // 모든 스크롤바에 상속된다
+    background-color: var(--color-surface);                    // 비워 두면 창 뒤 흐림 효과의 양옆이 검게 나온다
 }
 
 html.dark-mode {
@@ -92,14 +111,16 @@ html.dark-mode {
 
     --color-surface:             #{$dark-color};
     --color-surface-hover:       rgba(255, 255, 255, 0.04);
+    --color-surface-active:      #2b3342;
     --color-surface-muted:       #2b2d30;
     --color-surface-code:        #2b2d30;
 
     --color-border:              #636e72;
     --color-border-subtle:       #3a3d42;
-    --color-border-table:        #454950;
-    --color-table-head-bg:       #2c2f33;
+    --color-border-table:        #393c41;
+    --color-table-head-bg:       #2b2d30;
     --color-table-head-text:     var(--color-text-heading);
+    --color-table-head-line:     #565b63;
 
     --color-tag-bg:              #1a2a40;
     --color-tag-border:          #253a5e;
@@ -128,8 +149,20 @@ html.dark-mode {
     --color-entity-blog:         #34d399;
     --color-entity-blog-bg:      #022c22;
 
+    --color-window-bar:          #2a2b2f;
+    --color-kg-space:            #151515;
+    --color-kg-space-glow:       #1d1d1d;
+
+    --color-heat-0:              #2b2d30;
+    --color-heat-0-border:       rgba(255, 255, 255, 0.05);
+    --color-heat-1:              #3f66ad;
+    --color-heat-2:              #5583dc;
+    --color-heat-3:              #7dacfe;
+    --color-heat-4:              #b5d0ff;
+
     --shadow-card:               0 24px 64px rgba(0, 0, 0, 0.5);
     --color-overlay:             rgba(0, 0, 0, 0.6);
+    --color-scroll-thumb:        #4a4e55;
 }
 
 // ── Imports ────────────────────────────────────────────────────────────────

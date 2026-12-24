@@ -392,7 +392,7 @@
     > span {
         flex: 1;
         min-width: 0;
-        white-space: nowrap;       // 검색 펼침에도 "Knowledge Graph" 줄바꿈 방지
+        white-space: nowrap;       // 검색 펼침에도 제목 줄바꿈 방지
         overflow: hidden;
         text-overflow: ellipsis;
         font-size: 0.82rem;

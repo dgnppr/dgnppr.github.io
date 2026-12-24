@@ -11,18 +11,31 @@
         margin-bottom: 10px;
 
         td, th {
-            border: 1px solid var(--color-border-table);
+            border: 0;
+            border-bottom: 1px solid var(--color-border-table);
             padding: 10px 14px;
+            line-height: 1.6;
         }
         th {
             font-weight: 600;
+            text-align: left;
             color: var(--color-table-head-text);
             background: var(--color-table-head-bg);
-            border-color: rgba(255, 255, 255, 0.18);
-            letter-spacing: 0.01em;
+            border-bottom-color: var(--color-table-head-line);
         }
         tr:hover td {
             background: var(--color-surface-hover);
+        }
+        @media (max-width: 640px) {
+            font-size: 14px;
+
+            td, th {
+                min-width: 72px;
+                padding: 8px 10px;
+            }
+            td:last-child, th:last-child {
+                min-width: 130px;
+            }
         }
     }
 }

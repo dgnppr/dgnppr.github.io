@@ -1,12 +1,18 @@
 // knowledge-graph-3d.scss
 
-/* 라이트모드 도트 격자 대각선 흐름 (1타일=28px 이동 → seamless loop) */
-@keyframes kg3d-grid-drift {
-    from { background-position: 0 0; }
-    to   { background-position: 28px 28px; }
+/* ── 우주 배경 ──
+   사이트 테마와 무관하게 항상 어둡다. 별은 knowledge-graph-3d.js가 캔버스에 그린다. */
+#home-kg-container,
+#modal-kg-container,
+#search-kg-container,
+#concept-mini-graph {
+    /* 무채색 바탕에 은하수처럼 옅은 띠만 비스듬히 */
+    background:
+        linear-gradient(152deg, var(--color-kg-space) 25%, var(--color-kg-space-glow) 50%, var(--color-kg-space) 75%);
 }
 
 #modal-kg-container canvas,
+#search-kg-container canvas,
 #home-kg-container canvas {
     display: block;
     width: 100% !important;

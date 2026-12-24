@@ -107,70 +107,28 @@
             </svg>
         </button>
         <button id="search-toggle" class="header-search-toggle" aria-label="검색">
-            <i class="fas fa-search header-icon-unified"></i>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20.5 20.5L16 16"></path>
+            </svg>
         </button>
-        <div class="header-nav-wrap">
-            <button id="nav-toggle" class="header-search-toggle" aria-label="바로가기">
-                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="3" y1="6" x2="21" y2="6"/>
-                    <line x1="3" y1="12" x2="21" y2="12"/>
-                    <line x1="3" y1="18" x2="21" y2="18"/>
-                </svg>
-            </button>
-            <div id="nav-dropdown" class="header-nav-dropdown" aria-hidden="true">
-                {% assign rec_pool = site.concept | concat: site.insight | concat: site.tool | concat: site.adr %}
-                {% assign rec_docs = rec_pool | where: "public", true | where_exp: "item", "item.layout != 'category'" %}
-                <button class="header-nav-item" id="nav-recommend" data-urls="{{ rec_docs | map: 'url' | join: ' ' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5 10.1 10.9 5.5 9l4.6-1.4L12 3z"/><path d="M19 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
-                    글 추천
-                </button>
-                <a class="header-nav-item" href="/tags/">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                    태그
-                </a>
-                <button class="header-nav-item" data-kg-open>
-                    <i class="fas fa-brain" aria-hidden="true"></i>
-                    지식 그래프
-                </button>
-                <a class="header-nav-item" href="/decisions/">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    결정 타임라인
-                </a>
-            </div>
-        </div>
     </div>
 </header>
 <div id="searchbox-wrapper" class="searchbox-wrapper" aria-hidden="true">
     {% include searchbox.html %}
 </div>
+<script>
+/* 창이 떠 있는 동안 뒤 페이지를 멈춘다. 사라진 스크롤바 폭만큼 채워 화면이 옆으로 밀리지 않게 한다 */
+window.lockPageScroll = function (on) {
+    var body = document.body;
+    if (on === (body.style.overflow === 'hidden')) return;
+    var bar = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = on ? 'hidden' : '';
+    body.style.paddingRight = on && bar ? bar + 'px' : '';
+};
+</script>
 <script src="/js/top.js"></script>
 <script src="/js/theme-toggle.js"></script>
-<script src="/js/recommend.js"></script>
-<script>
-(function () {
-    var navToggle = document.getElementById('nav-toggle');
-    var navDropdown = document.getElementById('nav-dropdown');
-
-    navToggle.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var isOpen = navDropdown.classList.toggle('is-open');
-        navDropdown.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-    });
-
-    document.addEventListener('click', function (e) {
-        if (!navDropdown.contains(e.target) && e.target !== navToggle) {
-            navDropdown.classList.remove('is-open');
-            navDropdown.setAttribute('aria-hidden', 'true');
-        }
-    });
-
-    navDropdown.querySelectorAll('[data-kg-open]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            navDropdown.classList.remove('is-open');
-        });
-    });
-})();
-</script>
 <script>
 (function () {
     var toggle = document.getElementById('search-toggle');
@@ -178,20 +136,100 @@
     var fuseInstance = null;
     var allItems = null;
 
+    var graphEl = document.getElementById('search-kg-container');
+
+    /* 열 때 그리고 닫을 때 정리한다: 안 보이는 동안 애니메이션이 돌지 않게 */
+    function showGraph() {
+        if (!graphEl || !window.loadKnowledgeGraph) return;
+        window.loadKnowledgeGraph(function () {
+            if (!wrapper.classList.contains('is-open')) return;
+            window.KnowledgeGraph3D.init({ container: graphEl, compact: true });   /* 보여 주기만 한다. 검색어와 연결하지 않는다 */
+        });
+    }
+    function hideGraph() {
+        if (window.KnowledgeGraph3D) window.KnowledgeGraph3D.destroy(graphEl);
+        document.querySelectorAll('.graph-tooltip').forEach(function (tip) { tip.classList.remove('is-visible'); });
+    }
+
     function openSearch() {
+        if (wrapper.classList.contains('is-open')) return;
         wrapper.classList.add('is-open');
         wrapper.setAttribute('aria-hidden', 'false');
+        window.lockPageScroll(true);
         wrapper.querySelector('.searchInput').focus();
+        loadIndex(function () {});   /* 첫 글자를 칠 때 기다리지 않게 미리 받는다 */
+        showGraph();
     }
 
     function closeSearch() {
+        if (!wrapper.classList.contains('is-open')) return;
+        hideGraph();
         wrapper.classList.remove('is-open');
         wrapper.setAttribute('aria-hidden', 'true');
-        var results = document.getElementById('search-results');
-        if (results) { results.classList.remove('is-open'); results.innerHTML = ''; }
-        var input = document.getElementById('local-search-input');
-        if (input) { input.value = ''; }
+        window.lockPageScroll(false);
+        clearResults();
+        input.value = '';
     }
+
+    /* ── 결과 목록과 키보드 이동 ── */
+    var input = document.getElementById('local-search-input');
+    var results = document.getElementById('search-results');
+    var active = -1;
+
+    /* 고른 결과를 아래 그래프에서 짚어 준다. 글이면 그 노드, 태그면 그 태그가 붙은 글들 */
+    function pointAt(el) {
+        if (!graphEl) return;
+        if (graphEl._kg3dClearHighlight) graphEl._kg3dClearHighlight();
+        if (el && el.dataset.tag) {
+            if (graphEl._kg3dHoverRelease) graphEl._kg3dHoverRelease();
+            if (graphEl._kg3dHighlightTag) graphEl._kg3dHighlightTag(el.dataset.tag);
+        } else if (!el || !graphEl._kg3dHoverFocus || !graphEl._kg3dHoverFocus(el.getAttribute('href'))) {
+            if (graphEl._kg3dHoverRelease) graphEl._kg3dHoverRelease();
+        }
+    }
+
+    function clearResults() {
+        pointAt(null);
+        results.classList.remove('is-open');
+        results.innerHTML = '';
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        active = -1;
+    }
+
+    function setActive(i, byUser) {
+        var items = results.querySelectorAll('.search-result-item');
+        if (!items.length) { active = -1; return; }
+        active = (i + items.length) % items.length;
+        items.forEach(function (el, n) {
+            el.classList.toggle('is-active', n === active);
+            el.setAttribute('aria-selected', String(n === active));
+        });
+        input.setAttribute('aria-activedescendant', items[active].id);
+        if (byUser) pointAt(items[active]);   /* 검색어를 치는 동안에는 그래프를 건드리지 않는다 */
+    }
+
+    function reveal() {
+        results.querySelectorAll('.search-result-item')[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    var pointed = null;   /* 마우스가 올라가 있는 결과 */
+    input.addEventListener('keydown', function (e) {
+        if (e.isComposing || !results.classList.contains('is-open')) return;   /* 한글 조합 중 Enter는 무시 */
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1, true); reveal(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1, true); reveal(); }
+        else if (e.key === 'Enter') {
+            var el = results.querySelectorAll('.search-result-item')[active];
+            if (el) { e.preventDefault(); el.click(); }
+        }
+    });
+    results.addEventListener('mousemove', function (e) {
+        var el = e.target.closest('.search-result-item');
+        if (!el || el === pointed) return;
+        pointed = el;
+        setActive(Number(el.dataset.i), true);
+    });
+    results.addEventListener('mouseleave', function () { pointed = null; pointAt(null); });
 
     toggle.addEventListener('click', function () {
         wrapper.classList.contains('is-open') ? closeSearch() : openSearch();
@@ -227,7 +265,10 @@
     function loadIndex(callback) {
         if (fuseInstance) { callback(); return; }
         fetch('/data/search-index.json')
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) throw new Error('search index ' + r.status);
+                return r.json();
+            })
             .then(function (data) {
                 allItems = data.filter(function (item) {
                     if (item.type === 'tag') { return false; }
@@ -247,54 +288,46 @@
                 });
                 callback();
             })
-            .catch(function () { fuseInstance = new Fuse([]); });
+            .catch(function () {
+                if (!input.value.trim()) return;
+                results.innerHTML = '<div class="search-no-result">검색 목록을 불러오지 못했다. 잠시 뒤 다시 시도해 달라.</div>';
+                results.classList.add('is-open');
+            });
     }
 
-    function getDisplayType(item) {
-        if (item.type === 'concept' && /^\/concept\/[^/]+$/.test(item.url)) { return 'index'; }
-        return item.type;
-    }
-
-    function renderResults(matches) {
-        var results = document.getElementById('search-results');
+    function renderResults(matches, raw) {
         if (!matches.length) {
-            results.innerHTML = '<div class="search-no-result">결과 없음</div>';
+            clearResults();
+            results.innerHTML = '<div class="search-no-result">‘' + escHtml(raw) + '’에 맞는 글이 없다.</div>';
         } else {
-            results.innerHTML = matches.map(function (item) {
-                var displayType = getDisplayType(item);
-                var typeBadge = displayType
-                    ? '<span class="search-result-type type-' + displayType + '">' + displayType + '</span>'
+            results.innerHTML = matches.map(function (item, i) {
+                var snippet = item.snippet
+                    ? '<span class="search-result-snippet">' + hlText(item.snippet.slice(0, 120), item._si) + '…</span>'
                     : '';
-                var snippetHtml = '';
-                if (item.snippet) {
-                    var snip = item.snippet.slice(0, 120);
-                    snippetHtml = '<span class="search-result-snippet">' + hlText(snip, item._si) + '...</span>';
-                }
-                var tagsHtml = '';
-                if (item.tags && item.tags.length) {
-                    tagsHtml = '<span class="search-result-tags">' +
-                        item.tags.map(function (t) { return '<span class="search-result-tag">#' + hlText(t, item._tm && item._tm[t]) + '</span>'; }).join('') +
-                        '</span>';
-                }
-                return '<a class="search-result-item" href="' + item.url + '">' +
-                    typeBadge +
-                    '<span class="search-result-main">' +
+                var tags = (item.tags || []).slice(0, 4).map(function (t) {
+                    return '<span class="search-result-tag">#' + hlText(t, item._tm && item._tm[t]) + '</span>';
+                }).join('');
+                return '<a class="search-result-item" role="option" id="search-result-' + i + '" data-i="' + i + '"' +
+                    (item.type === 'tag' ? ' data-tag="' + escHtml(item.title) + '"' : '') + ' href="' + escHtml(item.url) + '" tabindex="-1">' +
                     '<span class="search-result-title">' + hlText(item.title, item._ti) + '</span>' +
-                    snippetHtml +
-                    tagsHtml +
-                    '</span>' +
+                    snippet +
+                    (tags ? '<span class="search-result-tags">' + tags + '</span>' : '') +
                     '</a>';
             }).join('');
+            pointAt(null);
+            pointed = null;
+            setActive(0, false);
+            results.scrollTop = 0;
         }
         results.classList.add('is-open');
+        input.setAttribute('aria-expanded', 'true');
     }
 
-    document.addEventListener('input', function (e) {
-        if (e.target.id !== 'local-search-input') { return; }
-        var raw = e.target.value.trim();
-        var results = document.getElementById('search-results');
-        if (!raw) { results.classList.remove('is-open'); results.innerHTML = ''; return; }
+    input.addEventListener('input', function () {
+        var raw = input.value.trim();
+        if (!raw) { clearResults(); return; }
         loadIndex(function () {
+            if (raw !== input.value.trim()) return;   /* 그사이 검색어가 바뀌었다 */
             var q = raw.toLowerCase();
             var matches;
             if (q.charAt(0) === '#') {
@@ -320,7 +353,7 @@
                     return Object.assign({}, r.item, { _ti: ti, _tm: tm, _si: si });
                 });
             }
-            renderResults(matches);
+            renderResults(matches, raw);
         });
     });
 

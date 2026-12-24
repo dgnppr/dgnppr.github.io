@@ -8,69 +8,6 @@
     var WAVE_PERIOD  = 4000;
     var LABEL_NORMAL = 0.8;
 
-    /* ── 동적 색상 시스템 ─────────────────────────────────────────
-       entity type → CSS 변수(--color-entity-*)
-       wiki 서브카테고리 → 이름 해시 → 팔레트
-       테마 전환 시 캐시 초기화로 자동 반영
-    ─────────────────────────────────────────────────────────────── */
-    var _colorCache = {};
-    function _strHash(s) {
-        var h = 0;
-        for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-        return h;
-    }
-    /*  colorKey 형식:
-     *    "type"               → --color-entity-{type} CSS 변수
-     *    "type:subcat"        → type 기준색 + subcat 해시로 hue ±35°, S/L 보정
-     *    "type:subcat:file"   → 위에 추가로 file 해시로 hue ±15°, L 미세 보정
-     *
-     *  다크 배경(#060a14): L 0.55–0.82, S ≥ 0.75 으로 클램프 → 선명한 발광색
-     *  라이트 배경(#f8fafc): L 0.38–0.65, S ≥ 0.65 으로 클램프 → 포화된 중간톤
-     */
-    function catColor(colorKey) {
-        if (_colorCache[colorKey] !== undefined) return _colorCache[colorKey];
-        var dark = isDark();
-        var parts = colorKey.split(':');
-        var baseType = parts[0], subcat = parts[1] || '', filename = parts[2] || '';
-        var baseCss = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-entity-' + baseType).trim();
-        if (baseCss && subcat) {
-            var base = new THREE.Color(baseCss);
-            var hsl = { h: 0, s: 0, l: 0 };
-            base.getHSL(hsl);
-            /* Level 2: subcat → hue ±35°, S/L shift */
-            var sh = _strHash(subcat);
-            hsl.h = (((hsl.h + (((Math.abs(sh) % 15) - 7) * (35 / 360))) % 1) + 1) % 1;
-            hsl.s = Math.max(0.65, Math.min(1.0, hsl.s + ((Math.abs(sh >> 6) % 3) - 1) * 0.08));
-            hsl.l = hsl.l + ((Math.abs(sh >> 4) % 5) - 2) * 0.05;
-            /* Level 3: filename → hue ±15°, L 미세 보정 */
-            if (filename) {
-                var fh = _strHash(filename);
-                hsl.h = (((hsl.h + (((Math.abs(fh) % 7) - 3) * (15 / 360))) % 1) + 1) % 1;
-                hsl.l = hsl.l + ((Math.abs(fh >> 3) % 3) - 1) * 0.06;
-            }
-            /* 배경 대비 클램프 */
-            if (dark) {
-                hsl.s = Math.max(0.75, hsl.s);
-                hsl.l = Math.max(0.55, Math.min(0.82, hsl.l));
-            } else {
-                hsl.s = Math.max(0.65, hsl.s);
-                hsl.l = Math.max(0.38, Math.min(0.65, hsl.l));
-            }
-            var c = '#' + new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l).getHexString();
-            _colorCache[colorKey] = c;
-            return c;
-        }
-        /* type 단독 — CSS 변수 그대로 반환 */
-        if (baseCss) { _colorCache[colorKey] = baseCss; return baseCss; }
-        /* fallback: 해시 → 고정 팔레트 */
-        var FALLBACK = ['#3b82f6', '#8b5cf6', '#ef4444', '#22c55e', '#f97316', '#06b6d4'];
-        var fc = FALLBACK[Math.abs(_strHash(colorKey)) % FALLBACK.length];
-        _colorCache[colorKey] = fc;
-        return fc;
-    }
-    function isDark() { return document.documentElement.classList.contains('dark-mode'); }
-    function themedColor(colorKey) { return new THREE.Color(catColor(colorKey)); }
     /* ── CDN 로드 ───────────────────────────────────────────────── */
     function loadScript(src) {
         return new Promise(function (res, rej) {
@@ -106,18 +43,36 @@
         return _glowTex;
     }
 
+    /* ── 별 텍스처: 또렷한 중심 + 옅은 번짐 ─────────────────────── */
+    var _starTex = null;
+    function starTex() {
+        if (_starTex) return _starTex;
+        var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        var ctx = cv.getContext('2d');
+        var g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0,    'rgba(255,255,255,1)');
+        g.addColorStop(0.22, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.36, 'rgba(255,255,255,0.28)');
+        g.addColorStop(1,    'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        _starTex = new THREE.CanvasTexture(cv);
+        return _starTex;
+    }
+
     /* ── 메인 초기화 ────────────────────────────────────────────── */
     function initGraph(opts) {
         var container = opts.container;
         if (!container || typeof d3 === 'undefined') return;
 
-        var dark      = isDark();
-        var bgHex     = dark ? 0x060a14 : 0xf8fafc;
-        var bgStr     = dark ? '#060a14' : '#f8fafc';
+        /* 그래프 배경은 사이트 테마와 무관하게 항상 우주(어두움).
+           바탕은 _knowledge-graph-3d.scss, 별은 아래 파티클이 그린다. */
+        var SPACE_HEX = 0x222222, SPACE_STR = 'var(--color-kg-space)';
+        var LABEL_COLOR = '#c3c8d0', LABEL_ACTIVE = '#ffffff';
+        var LINK_HEX = 0xaabbcc;
         var focusSlug = opts.focusSlug || null;
         var miniMode  = opts.miniMode  || false;
+        var compact   = opts.compact   || false;   /* 작은 화면: 말풍선과 관계 이름표를 빼고, 고르지 않은 노드는 흐리게 남긴다 */
         var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var GRID_ANIM = 'kg3d-grid-drift 5.6s linear infinite';
         var W = container.clientWidth  || 800;
         var H = container.clientHeight || 500;
 
@@ -136,7 +91,9 @@
             fetch('/data/ontology-graph.json').then(function (r) { return r.json(); }),
             fetch('/data/related.json').then(function (r) { return r.json(); }).catch(function () { return {}; }),
         ]).then(function (results) {
-        var graph = results[0], relatedData = results[1];
+            /* 데이터를 기다리는 동안 destroy 됐거나 다시 init 됐으면 그리지 않는다 */
+            if (container._kg3dRun !== opts) return;
+            var graph = results[0], relatedData = results[1];
             /* ── 노드 빌드 ───────────────────────────────────── */
             var nodeMap = {}, nodes = [];
             Object.values(graph.nodes || {}).forEach(function (n) {
@@ -265,14 +222,6 @@
             }
 
             /* ── 카테고리 클러스터 (2D 방식, 3D 좌표로 변환) ── */
-            var catGroups = {};
-            nodes.forEach(function (n) {
-                if (!catGroups[n.cat]) catGroups[n.cat] = [];
-                catGroups[n.cat].push(n);
-            });
-            var cats = Object.keys(catGroups).sort(function (a, b) {
-                return catGroups[b].length - catGroups[a].length;
-            });
 
             /* ── 파도 페이즈 초기값 ────────────────────────── */
             nodes.forEach(function (n, i) {
@@ -290,12 +239,6 @@
 
             /* ── Three.js 씬 구성 ─────────────────────────── */
             container.style.position = 'relative';
-            container.style.backgroundColor = bgStr;
-            if (!dark) {
-                container.style.backgroundImage = 'radial-gradient(circle, rgba(100,116,139,0.30) 0.9px, transparent 0.9px)';
-                container.style.backgroundSize = '28px 28px';
-                container.style.animation = 'none';
-            }
             var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(W, H);
@@ -309,39 +252,60 @@
             container.appendChild(labelsEl);
 
             var scene = new THREE.Scene();
-            scene.fog = new THREE.Fog(bgHex, 700, 1800);
+            scene.fog = new THREE.Fog(SPACE_HEX, 700, 1800);
             scene.add(new THREE.AmbientLight(0xffffff, 0.35));
             var dLight = new THREE.DirectionalLight(0xffffff, 0.55);
             dLight.position.set(120, 200, 300); scene.add(dLight);
 
-            /* ── 별 파티클 (다크모드 공간감) ────────────── */
-            var starPoints = null;
+            /* ── 별 파티클 ───────────────────────────────
+               잔별: 하늘 전체 + 비스듬한 은하수 띠. 밝은 별: 세 묶음이 엇박자로 깜빡인다. */
+            var starField = new THREE.Group();
+            var twinkles = [];
             (function () {
-                var count = 800;
-                var pos   = new Float32Array(count * 3);
-                for (var i = 0; i < count; i++) {
-                    /* 구형 분포 — 노드 영역(~300) 바깥, 더 촘촘하게 */
-                    var r     = 400 + Math.random() * 700;
-                    var theta = Math.random() * Math.PI * 2;
-                    var phi   = Math.acos(2 * Math.random() - 1);
-                    pos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
-                    pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-                    pos[i * 3 + 2] = r * Math.cos(phi);
-                }
-                var geo = new THREE.BufferGeometry();
-                geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-                starPoints = new THREE.Points(geo, new THREE.PointsMaterial({
-                    color: 0xe0eaff,
-                    size: 1.8,
-                    sizeAttenuation: true,
-                    transparent: true,
-                    opacity: dark ? (miniMode ? 0.2 : 0.65) : 0,
-                    depthWrite: false,
-                }));
-                scene.add(starPoints);
-            }());
+                /* 별빛 색: 흰색이 대부분, 가끔 청백색·노란색·주황색 */
+                var TINTS = [[1, 1, 1], [0.95, 0.96, 1], [0.82, 0.89, 1], [1, 0.94, 0.84], [1, 0.85, 0.72]];
+                var TINT_CUM = [0.55, 0.80, 0.89, 0.97, 1];
 
-            /* 도트 격자는 CSS background로 처리 (applyTheme에서 갱신) */
+                function makeStars(count, size, opacity, bandRatio) {
+                    var pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
+                    for (var i = 0; i < count; i++) {
+                        /* 노드 영역(~300) 바깥의 구 껍질 */
+                        var r     = 400 + Math.random() * 700;
+                        var theta = Math.random() * Math.PI * 2;
+                        var inBand = Math.random() < bandRatio;
+                        var y = inBand
+                            ? (Math.random() + Math.random() + Math.random() - 1.5) * 0.22
+                            : 2 * Math.random() - 1;
+                        var ring = Math.sqrt(1 - y * y);
+                        pos[i * 3]     = r * ring * Math.cos(theta);
+                        pos[i * 3 + 1] = r * y;
+                        pos[i * 3 + 2] = r * ring * Math.sin(theta);
+
+                        var pick = Math.random(), k = 0;
+                        while (pick > TINT_CUM[k]) k++;
+                        var lum = 0.55 + Math.random() * 0.45;
+                        col[i * 3]     = TINTS[k][0] * lum;
+                        col[i * 3 + 1] = TINTS[k][1] * lum;
+                        col[i * 3 + 2] = TINTS[k][2] * lum;
+                    }
+                    var geo = new THREE.BufferGeometry();
+                    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                    var pts = new THREE.Points(geo, new THREE.PointsMaterial({
+                        map: starTex(), size: size, sizeAttenuation: true, vertexColors: true,
+                        transparent: true, opacity: opacity, depthWrite: false,
+                        blending: THREE.AdditiveBlending, fog: false, /* 멀어도 흐려지지 않게 */
+                    }));
+                    pts.renderOrder = -4;
+                    starField.add(pts);
+                    return pts.material;
+                }
+
+                makeStars(2600, 7, 1, 0.45);
+                for (var g = 0; g < 3; g++) twinkles.push(makeStars(36, 19, 1, 0.2));
+                starField.rotation.set(0.35, 0, 0.45); /* 은하수 띠를 비스듬히 */
+                scene.add(starField);
+            }());
 
             var FOV = 50;
             var camera = new THREE.PerspectiveCamera(FOV, W / H, 1, 2000);
@@ -350,7 +314,6 @@
 
             /* ── 노드 메시 생성 ──────────────────────────── */
             var meshes = [], nodeById = {};
-            var hiddenCats = new Set();
 
             /* 노드 색: 파랑 계열 고정 hue(0.60). 같은 계열이되 엔티티 타입별로
              * 명암(명도)과 채도를 다르게 줘 깊이를 구분한다.
@@ -370,15 +333,9 @@
             nodes.forEach(function (n) { if (n.degree > maxDeg) maxDeg = n.degree; });
             function degreeColor(n) {
                 var t = Math.sqrt((n.degree || 0) / maxDeg);   // 0(고립)~1(최다연결)
-                if (dark) {
-                    // 다크모드: 현행 유지 — 옅은 흰-파랑, degree가 파랑 강조 주도
-                    var baseS = TYPE_S[n.type] != null ? TYPE_S[n.type] : 0.14;
-                    return new THREE.Color().setHSL(0.60, Math.min(0.80, baseS + 0.45 * t), 0.86 - 0.14 * t);
-                }
-                // 라이트모드: 이메일 구독 버튼(#669DFD) 계열을 살짝 연하게. 허브일수록 accent에 근접
-                var s = Math.min(0.96, 0.82 + 0.12 * t);
-                var l = 0.80 - 0.12 * t;                       // 0.80(연함) → 0.68(accent 근처)
-                return new THREE.Color().setHSL(0.603, s, l);
+                // 옅은 흰-파랑, degree가 파랑 강조 주도
+                var baseS = TYPE_S[n.type] != null ? TYPE_S[n.type] : 0.14;
+                return new THREE.Color().setHSL(0.60, Math.min(0.80, baseS + 0.45 * t), 0.86 - 0.14 * t);
             }
 
             nodes.forEach(function (n) {
@@ -426,8 +383,8 @@
                 labelDiv.style.cssText =
                     'position:absolute;pointer-events:none;white-space:nowrap;' +
                     'font-size:9px;font-family:system-ui,-apple-system,sans-serif;' +
-                    'color:' + (dark ? '#94a3b8' : '#475569') + ';' +
-                    'text-shadow:0 0 4px ' + bgStr + ',0 0 8px ' + bgStr + ';' +
+                    'color:' + LABEL_COLOR + ';' +
+                    'text-shadow:0 0 4px ' + SPACE_STR + ',0 0 8px ' + SPACE_STR + ';' +
                     'opacity:' + LABEL_NORMAL + ';';
                 labelsEl.appendChild(labelDiv);
 
@@ -468,17 +425,17 @@
                 geo.setAttribute('position',
                     new THREE.Float32BufferAttribute(new Float32Array((BEZIER_SEGS + 1) * 3), 3));
                 var mat = new THREE.LineBasicMaterial({
-                    color: dark ? 0xaabbcc : 0x94a3b8,
+                    color: LINK_HEX,
                     transparent: true,
-                    opacity: dark ? 0.4 : 0.32,
+                    opacity: 0.4,
                 });
                 var line = new THREE.Line(geo, mat);
                 scene.add(line);
 
                 var arrowMatTo = new THREE.SpriteMaterial({
                     map: _arrowTex,
-                    color: dark ? 0xaabbcc : 0x94a3b8,
-                    transparent: true, opacity: dark ? 0.4 : 0.32,
+                    color: LINK_HEX,
+                    transparent: true, opacity: 0.4,
                     depthWrite: false,
                 });
                 var arrowTo = new THREE.Sprite(arrowMatTo);
@@ -488,8 +445,8 @@
                 if (l.bidir) {
                     arrowMatFrom = new THREE.SpriteMaterial({
                         map: _arrowTex,
-                        color: dark ? 0xaabbcc : 0x94a3b8,
-                        transparent: true, opacity: dark ? 0.4 : 0.32,
+                        color: LINK_HEX,
+                        transparent: true, opacity: 0.4,
                         depthWrite: false,
                     });
                     arrowFrom = new THREE.Sprite(arrowMatFrom);
@@ -505,9 +462,7 @@
                         'position:absolute;pointer-events:none;display:none;' +
                         'font-size:8px;font-weight:700;transform:translate(-50%,-50%);' +
                         'padding:1px 5px;border-radius:3px;white-space:nowrap;' +
-                        (dark
-                            ? 'color:#e2e8f0;background:rgba(13,17,23,0.88);border:1px solid rgba(51,65,85,0.5);'
-                            : 'color:#334155;background:rgba(248,250,252,0.88);border:1px solid rgba(226,232,240,0.7);');
+                        'color:#e2e8f0;background:rgba(13,17,23,0.88);border:1px solid rgba(51,65,85,0.5);';
                     scoreDiv.textContent = l.relType || l.score.toFixed(2);
                     labelsEl.appendChild(scoreDiv);
                 }
@@ -543,13 +498,13 @@
             })();
 
             /* ── 레퍼런스 디자인: 구 표면 와이어프레임 + 중심 방사 spoke ── */
-            var WIRE_HEX  = dark ? 0xcfe0ff : 0x64748b;
+            var WIRE_HEX  = 0xcfe0ff;
             var SPOKE_BLUE = 0x669dfd, SPOKE_GREEN = 0x86efac;
             var wireframe = new THREE.LineSegments(
                 new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(sphereR, 4)),
                 new THREE.LineBasicMaterial({
                     color: WIRE_HEX, transparent: true,
-                    opacity: dark ? 0.07 : 0.11, depthWrite: false,
+                    opacity: 0.07, depthWrite: false,
                 })
             );
             wireframe.renderOrder = -3;
@@ -562,7 +517,7 @@
                 g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
                 var m = new THREE.LineBasicMaterial({
                     color: WIRE_HEX, transparent: true,
-                    opacity: dark ? 0.14 : 0.18, depthWrite: false,
+                    opacity: 0.14, depthWrite: false,
                 });
                 var line = new THREE.Line(g, m);
                 line.renderOrder = -2;
@@ -639,9 +594,6 @@
                 activeNode = n;
                 clearTimeout(resetTimer);
                 var nb = adj[n.slug] || new Set();
-                var th = dark
-                    ? { label: '#94a3b8', labelActive: '#ffffff' }
-                    : { label: '#475569', labelActive: '#0f172a' };
 
                 meshes.forEach(function (m) {
                     var mn = m.userData.node;
@@ -654,11 +606,11 @@
                     /* 라벨 */
                     var div = m.userData.labelDiv;
                     if (div) {
-                        var opa = (isSel || isNb) ? 1 : 0;
+                        var opa = isSel ? 1 : isNb ? (compact ? 0.45 : 1) : 0;
                         div._opa = opa;
                         div.style.opacity  = opa.toString();
-                        div.style.color    = isSel ? th.labelActive : th.label;
-                        div.style.fontSize = isSel ? '11px' : '9px';
+                        div.style.color    = isSel ? LABEL_ACTIVE : LABEL_COLOR;
+                        div.style.fontSize = isSel ? (compact ? '13px' : '11px') : '9px';
                     }
                 });
 
@@ -668,7 +620,7 @@
                     lo.dimmed    = !conn;
                 });
 
-                showPreview(n);
+                if (!compact) showPreview(n);
             }
 
             function resetHighlight() {
@@ -676,7 +628,6 @@
                 clearTimeout(resetTimer);
                 resetTimer = setTimeout(function () {
                     activeNode = null;
-                    var th = dark ? { label: '#94a3b8' } : { label: '#475569' };
                     meshes.forEach(function (m) {
                         m.userData.selected = false;
                         m.userData.dimmed   = false;
@@ -685,7 +636,7 @@
                         if (div) {
                             div._opa = LABEL_NORMAL;
                             div.style.opacity  = LABEL_NORMAL.toString();
-                            div.style.color    = th.label;
+                            div.style.color    = LABEL_COLOR;
                             div.style.fontSize = '9px';
                         }
                     });
@@ -963,6 +914,7 @@
                     if (m.userData.labelDiv) {
                         m.userData.labelDiv._opa = LABEL_NORMAL;
                         m.userData.labelDiv.style.opacity  = LABEL_NORMAL.toString();
+                        m.userData.labelDiv.style.color    = LABEL_COLOR;
                         m.userData.labelDiv.style.fontSize = '9px';
                     }
                 });
@@ -1023,44 +975,10 @@
                 if (!wasPinned) zoomToFitCompact();
             }
 
-            /* ── 카테고리 패널 ───────────────────────────── */
-            var groupsEl = opts.groups;
-            if (groupsEl) {
-                cats.forEach(function (cat) {
-                    var item = document.createElement('label');
-                    item.className = 'gp-chip';
-                    item.innerHTML =
-                        '<input type="checkbox" checked data-cat="' + cat + '" class="gp-chip__input">' +
-                        '<span class="gp-chip__dot" style="background:' + catColor(cat) + '"></span>' +
-                        '<span class="gp-chip__name">' + cat + '</span>' +
-                        '<span class="gp-chip__count">' + catGroups[cat].length + '</span>';
-                    groupsEl.appendChild(item);
-                    item.querySelector('input').addEventListener('change', function (ev) {
-                        if (ev.target.checked) hiddenCats.delete(cat);
-                        else hiddenCats.add(cat);
-                        meshes.forEach(function (m) {
-                            m.visible = !hiddenCats.has(m.userData.node.cat);
-                            if (m.userData.labelDiv)
-                                m.userData.labelDiv.style.display = m.visible ? '' : 'none';
-                        });
-                        linkObjs.forEach(function (lo) {
-                            var vis = !hiddenCats.has(lo.sm.userData.node.cat) &&
-                                      !hiddenCats.has(lo.tm.userData.node.cat);
-                            lo.line.visible = vis;
-                            lo.arrowTo.visible = vis;
-                            if (lo.arrowFrom) lo.arrowFrom.visible = vis;
-                        });
-                    });
-                });
-            }
-
-            if (opts.stats) {
-                opts.stats.textContent = nodes.length + '개 노드 · ' + links.length + '개 연결';
-            }
-
             /* ── 검색 ───────────────────────────────────── */
+            var onSearch = null;
             if (opts.search) {
-                opts.search.addEventListener('input', function () {
+                onSearch = function () {
                     var q = this.value.toLowerCase().trim();
                     pinnedNode = null; clearTimeout(resetTimer); activeNode = null;
                     activeSearch = q.length > 0;
@@ -1098,63 +1016,9 @@
                         lo.connected = false;
                         lo.dimmed = lo.sm.userData.dimmed || lo.tm.userData.dimmed;
                     });
-                });
+                };
+                opts.search.addEventListener('input', onSearch);
             }
-
-            /* ── 다크모드 감지 + 전체 재테마 ─────────────── */
-            function applyTheme() {
-                _colorCache = {}; // CSS 변수 재로드
-                dark = isDark();
-                var bgStr2 = dark ? '#060a14' : '#f8fafc';
-
-                /* WIRE_HEX는 그래프 생성 시점 테마로 고정되던 값이라, 그 뒤
-                   토글해도 와이어프레임 구 색·투명도가 로드 당시 테마에 박제된
-                   채 안 바뀌는 문제가 있었다. 여기서 다시 계산해 갱신한다. */
-                WIRE_HEX = dark ? 0xcfe0ff : 0x64748b;
-                wireframe.material.color.set(WIRE_HEX);
-                wireframe.material.opacity = dark ? 0.07 : 0.11;
-
-                if (scene.fog) scene.fog.color.set(dark ? 0x060a14 : 0xf8fafc);
-                if (starPoints) {
-                    starPoints.material.color.set(0xe0eaff);
-                    starPoints.material.opacity = dark ? (miniMode ? 0.2 : 0.65) : 0;
-                }
-                container.style.backgroundColor = bgStr2;
-                container.style.backgroundImage = dark
-                    ? 'none'
-                    : 'radial-gradient(circle, rgba(100,116,139,0.30) 0.9px, transparent 0.9px)';
-                container.style.backgroundSize = dark ? '' : '28px 28px';
-                container.style.animation = 'none';
-
-                /* 노드 재색상 */
-                meshes.forEach(function (m) {
-                    var col = degreeColor(m.userData.node);
-                    m.material.color.set(col);
-                    if (m.userData.borderMesh) m.userData.borderMesh.material.color.set(col);
-                    if (m.userData.haloMesh)   m.userData.haloMesh.material.color.set(col);
-                    m.userData.sprite.material.color.set(col);
-                    var div = m.userData.labelDiv;
-                    if (div) {
-                        div.style.color      = dark ? '#94a3b8' : '#475569';
-                        div.style.textShadow = '0 0 4px ' + bgStr2 + ',0 0 8px ' + bgStr2;
-                    }
-                });
-
-                /* 스코어 div 재색상 */
-                linkObjs.forEach(function (lo) {
-                    if (!lo.scoreDiv) return;
-                    if (dark) {
-                        lo.scoreDiv.style.color      = '#e2e8f0';
-                        lo.scoreDiv.style.background = 'rgba(13,17,23,0.88)';
-                        lo.scoreDiv.style.borderColor = 'rgba(51,65,85,0.5)';
-                    } else {
-                        lo.scoreDiv.style.color      = '#334155';
-                        lo.scoreDiv.style.background = 'rgba(248,250,252,0.88)';
-                        lo.scoreDiv.style.borderColor = 'rgba(226,232,240,0.7)';
-                    }
-                });
-            }
-            new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
             /* ── 라벨 screen-projection ─────────────────── */
             var projV2 = new THREE.Vector3();
@@ -1229,16 +1093,16 @@
                     var hidden = dim && (pinnedNode || activeSearch);
                     /* 내부 구체: 극도로 투명 (유리 질감 힌트) */
                     m.material.opacity = hidden ? 0 : 0.06;
-                    m.scale.setScalar(sel ? 1.3 : 1.0);
+                    m.scale.setScalar(sel ? (compact ? 1.8 : 1.3) : 1.0);
                     /* 테두리: 항상 solid (pinned+dim만 숨김) */
                     if (ud.borderMesh) {
                         ud.borderMesh.material.transparent = hidden;
-                        ud.borderMesh.material.opacity = hidden ? 0 : 1;
+                        ud.borderMesh.material.opacity = hidden ? (compact ? 0.25 : 0) : 1;
                         ud.borderMesh.material.depthWrite = !hidden;
                     }
                     /* halo: 아주 희미하게만 */
                     if (ud.haloMesh) {
-                        ud.haloMesh.material.opacity = hidden ? 0 : (sel ? 0.28 : 0.07);
+                        ud.haloMesh.material.opacity = hidden ? 0 : (sel ? (compact ? 0.4 : 0.28) : 0.07);
                     }
                     ud.sprite.material.opacity = hidden ? 0 : (sel ? 0.55 : 0);
                 });
@@ -1259,7 +1123,7 @@
                         s.mat.color.set(SPOKE_BLUE);  s.mat.opacity = 0.85;
                     } else {
                         s.mat.color.set(WIRE_HEX);
-                        s.mat.opacity = hidden ? 0 : (ud.dimmed ? 0.04 : (dark ? 0.14 : 0.18));
+                        s.mat.opacity = hidden ? 0 : (ud.dimmed ? 0.04 : 0.14);
                     }
                 });
 
@@ -1344,18 +1208,14 @@
                     }
 
                     var mat = lo.mat;
-                    var arrowColor = dark ? 0xaabbcc : 0x94a3b8;
-                    mat.color.set(arrowColor);
-                    lo.arrowMatTo.color.set(arrowColor);
-                    if (lo.arrowMatFrom) lo.arrowMatFrom.color.set(arrowColor);
                     if (lo.connected) {
-                        var opa = pinnedNode ? (dark ? 0.75 : 0.65) : (dark ? 0.4 : 0.32);
+                        var opa = pinnedNode ? 0.75 : 0.4;
                         mat.opacity = opa;
                         lo.arrowMatTo.opacity = opa;
                         if (lo.arrowMatFrom) lo.arrowMatFrom.opacity = opa;
 
                         /* 유사도 점수 레이블 — 곡선 중간점 기준 */
-                        if (lo.scoreDiv) {
+                        if (lo.scoreDiv && !compact) {
                             var mt05 = 0.5;
                             var lx = mt05*mt05*sp.x + 2*mt05*mt05*cpx + mt05*mt05*tp.x;
                             var ly = mt05*mt05*sp.y + 2*mt05*mt05*cpy + mt05*mt05*tp.y;
@@ -1370,7 +1230,7 @@
                     } else {
                         if (lo.scoreDiv) lo.scoreDiv.style.display = 'none';
                         /* 검색·태그 하이라이트 중에는 디밍된 링크를 완전히 숨김 (잔상 방지) */
-                        var opa2 = ((pinnedNode || activeSearch) && lo.dimmed) ? 0 : (lo.dimmed ? 0.03 : (dark ? 0.10 : 0.09));
+                        var opa2 = ((pinnedNode || activeSearch) && lo.dimmed) ? 0 : (lo.dimmed ? 0.03 : 0.10);
                         mat.opacity = opa2;
                         lo.arrowMatTo.opacity = opa2;
                         if (lo.arrowMatFrom) lo.arrowMatFrom.opacity = opa2;
@@ -1378,7 +1238,7 @@
                 });
 
                 /* 프리뷰 카드 — 노드 따라 이동, 연결 노드 안 가리는 방향 선택 */
-                if (pinnedNode) updatePreviewPos();
+                if (pinnedNode && !compact) updatePreviewPos();
 
                 /* 자동 회전 — miniMode: 항상, 메인: idle 3초 후 */
                 var shouldRotate = isDragging ? false
@@ -1394,12 +1254,15 @@
                     camera.lookAt(controls.target);
                 }
                 /* 별 필드 독립 드리프트 — 카메라 정지 중에도 배경에 흐름 부여 */
-                if (starPoints && !reduceMotion) {
-                    starPoints.rotation.y += 0.0003;
-                    starPoints.rotation.x += 0.00008;
+                if (!reduceMotion) {
+                    starField.rotation.y += 0.0003;
+                    twinkles.forEach(function (mat, i) {
+                        mat.opacity = 0.7 + 0.3 * Math.sin(now * 0.0011 + i * 2.1);
+                    });
                 }
 
                 controls.update();
+                starField.position.copy(camera.position); /* 별은 무한히 멀다: 확대·축소해도 배경을 채운다 */
                 renderer.render(scene, camera);
                 projectLabels();
             }
@@ -1524,6 +1387,7 @@
                 running = false; sim.stop(); clearTimeout(resetTimer);
                 previewEl.classList.remove('is-visible');
                 window.removeEventListener('resize', onResize);
+                if (onSearch) opts.search.removeEventListener('input', onSearch);
                 if (labelsEl.parentNode)  labelsEl.remove();
                 if (previewEl.parentNode) previewEl.remove();
                 linkObjs.forEach(function (lo) { if (lo.scoreDiv && lo.scoreDiv.parentNode) lo.scoreDiv.remove(); });
@@ -1593,6 +1457,7 @@
                     if (m.userData.labelDiv) {
                         m.userData.labelDiv._opa = LABEL_NORMAL;
                         m.userData.labelDiv.style.opacity  = LABEL_NORMAL.toString();
+                        m.userData.labelDiv.style.color    = LABEL_COLOR;
                         m.userData.labelDiv.style.fontSize = '9px';
                     }
                 });
@@ -1607,9 +1472,16 @@
         init: function (opts) {
             if (!opts || !opts.container) return;
             var c = opts.container;
-            if (c._kg3dDispose) { c._kg3dDispose(); delete c._kg3dDispose; }
+            this.destroy(c);
+            c._kg3dRun = opts;
             ensureLibs().then(function () { initGraph(opts); })
                 .catch(function (e) { console.error('[kg3d] lib error:', e); });
+        },
+        destroy: function (c) {
+            if (!c) return;
+            c._kg3dRun = null;
+            if (c._kg3dDispose) { c._kg3dDispose(); delete c._kg3dDispose; }
+            ['HoverFocus', 'HoverRelease', 'HighlightTag', 'ClearHighlight'].forEach(function (f) { delete c['_kg3d' + f]; });
         },
     };
 
