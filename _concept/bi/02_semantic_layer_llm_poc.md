@@ -29,7 +29,7 @@ relations:
 
 틀린 쿼리 셋 모두 에러 없이 돈다. LLM에 테이블 스키마를 주고 SQL을 쓰게 하면 이런 쿼리가 나와도 숫자만 보고는 알아채기 어렵다.
 
-[시맨틱 레이어를 설계하고 만드는 법](/concept/bi/01_how_to_build_semantic_layer/)에서는 정의를 한곳에 적고 엔진이 SQL을 만들게 하자고 했다. 이 글은 그 순서대로 동작하는 PoC를 만들고 LLM을 붙인 기록이다. Python, DuckDB, SQLGlot, Claude API를 썼다. 데이터는 주문 약 4만 2천 건짜리 가짜 쇼핑몰이다.
+[시맨틱 레이어를 설계하고 만드는 법](/concept/bi/01_how_to_build_semantic_layer/)에 적은 순서대로 정의와 엔진을 만들고 LLM을 붙여 봤다. Python, DuckDB, SQLGlot, Claude API를 썼고, 데이터는 주문 약 4만 2천 건짜리 가짜 쇼핑몰이다.
 
 ## 구조
 

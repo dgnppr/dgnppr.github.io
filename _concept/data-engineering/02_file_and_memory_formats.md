@@ -2,7 +2,7 @@
 layout      : concept
 title       : 파일과 메모리 형식 (CSV·Parquet·Avro·Arrow)
 date        : 2026-08-01 00:00:00 +0900
-updated     : 2026-12-22 00:00:00 +0900
+updated     : 2026-12-25 00:00:00 +0900
 tag         : parquet file-format data-engineering
 toc         : true
 comment     : true
@@ -19,13 +19,9 @@ relations:
 * TOC
 {:toc}
 
-## 글을 쓰게 된 계기
+주문 데이터 200만 행을 CSV로 저장하면 84.3MB, 컬럼별 인코딩을 지정한 Parquet으로 저장하면 6.5MB다. Arrow로 저장하면 60MB인데, 메모리에 올려 둔 Arrow 테이블에서 금액 합계를 구하는 데는 1ms가 안 걸린다.
 
-데이터를 어떤 형식으로 저장할지 이야기할 때 Parquet, Avro, Arrow가 같은 층위에 놓인 선택지처럼 언급되는 경우를 자주 보았다. 나도 한동안 그렇게 이해했고, 그러다 보니 "Arrow가 Parquet보다 빠르면 그냥 Arrow로 저장하면 되지 않나" 같은 질문에서 막혔다.
-
-정리해 보니 두 가지 질문이 섞여 있었다. 디스크나 네트워크로 데이터를 어떻게 내보낼지와, 메모리에서 어떻게 계산할지다. 앞쪽은 파일 크기와 I/O가 성능을 좌우하고 뒤쪽은 CPU 캐시와 명령어가 좌우한다. CSV, Avro, Parquet은 앞쪽 용도이고 Arrow는 뒤쪽 용도다.
-
-차이를 숫자로 보려고 같은 데이터를 형식별로 저장해 크기와 읽는 시간을 쟀다. 여러 파일을 테이블 하나로 묶는 [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats/)은 따로 정리했다.
+Arrow는 계산할 데이터를 메모리에 두는 형식이라 압축하지 않는다. 빠르다고 그대로 저장하면 Parquet + zstd보다 네 배 큰 파일이 남는다. 오래 저장할 파일은 CSV, Avro, Parquet 중에서 고른다.
 
 ## 예제 데이터와 측정 결과
 
@@ -233,7 +229,7 @@ PySpark도 pandas UDF와 `toPandas()`에서 JVM과 Python 사이를 Arrow로 오
 | 분석용 저장 | Parquet + zstd |
 | Kafka 메시지 | Avro + Schema Registry |
 | 도구나 프로세스 사이 전달 | Arrow |
-| 수정, 삭제, 동시 쓰기가 필요한 테이블 | Parquet + 테이블 포맷 |
+| 수정, 삭제, 동시 쓰기가 필요한 테이블 | Parquet + [테이블 포맷](/concept/data-engineering/01_lakehouse_table_formats/) |
 
 ## 형식을 옮길 때 생기는 문제
 
