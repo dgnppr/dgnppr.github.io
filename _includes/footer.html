@@ -64,7 +64,7 @@
   </button>
 </div>
 <div>
-    {% if page.url == "/" %}
+    {% if page.url == "/" and site.post_activity %}
     {% assign heatmap_docs = site.concept | concat: site.insight | concat: site.problem | concat: site.tool | concat: site.event | concat: site.adr %}
     {% assign heatmap_docs = heatmap_docs | where: "public", true | where_exp: "item", "item.layout != 'category'" %}
     {% assign heatmap_day_groups = heatmap_docs | group_by_exp: "doc", "doc.date | date: '%Y-%m-%d'" %}

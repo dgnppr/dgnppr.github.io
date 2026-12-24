@@ -13,6 +13,9 @@ github_username: dgnppr
 linkedin_username: dgpr
 comment-support: giscus
 
+# 홈 하단의 Post Activity. true로 바꾸면 다시 보인다
+post_activity: false
+
 # Build settings
 plugins:
   - jekyll-paginate
