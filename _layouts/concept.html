@@ -44,7 +44,6 @@ layout: default
     </div>
     <input type="hidden" id="thisTag" value="{{ _concept_tag }}"/>
 
-    <div id="ai-summary-box"></div>
     <article class="post-content">
         {{ content }}
     </article>
@@ -120,21 +119,6 @@ layout: default
     {% endif%}
 
     <script src="/js/reading-cta.js"></script>
-    <script>
-    (function() {
-        var nameEl = document.getElementById('thisName');
-        if (!nameEl) return;
-        var slug = nameEl.value;
-        fetch('/data/summaries.json')
-            .then(function(r) { return r.ok ? r.json() : null; })
-            .then(function(data) {
-                if (!data || !data[slug]) return;
-                var box = document.getElementById('ai-summary-box');
-                if (!box) return;
-                box.innerHTML = '<div class="ai-summary"><div class="ai-summary__header"><span class="ai-summary__icon">✦</span><span class="ai-summary__label">AI 요약</span></div><p class="ai-summary__text">' + data[slug] + '</p></div>';
-            }).catch(function() {});
-    })();
-    </script>
 </div>
 {% include createLink.html %}
 {% include createTable.html %}

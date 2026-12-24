@@ -1,4 +1,4 @@
-/* 햄버거 "글 추천" — front matter에 featured 가 붙은 대표 글 중 하나로 랜덤 이동.
+/* 햄버거 "글 추천" — 공개 글 중 하나로 랜덤 이동.
  * 후보 URL은 header.html 이 data-urls 로 내려준다. 현재 보고 있는 글은 제외. */
 (function () {
     var btn = document.getElementById('nav-recommend');

@@ -80,21 +80,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-// 선정 글: 같은 행에 순번만 더한다
-.home-feed--featured {
-    counter-reset: featured;
-
-    .home-feed-link::before {
-        counter-increment: featured;
-        content: counter(featured, decimal-leading-zero);
-        width: 20px;
-        flex-shrink: 0;
-        font-size: 0.78rem;
-        font-variant-numeric: tabular-nums;
-        color: var(--color-text-tertiary);
-    }
-}
-
 @media (max-width: 600px) {
     .home-feed-link {
         flex-wrap: wrap;
@@ -103,11 +88,6 @@
 
     .home-feed-meta {
         flex-basis: 100%;
-    }
-
-    .home-feed--featured {
-        .home-feed-title { flex-basis: calc(100% - 36px); }
-        .home-feed-meta { padding-left: 36px; }
     }
 }
 

@@ -119,7 +119,7 @@
             </button>
             <div id="nav-dropdown" class="header-nav-dropdown" aria-hidden="true">
                 {% assign rec_pool = site.concept | concat: site.insight | concat: site.tool | concat: site.adr %}
-                {% assign rec_docs = rec_pool | where: "public", true | where_exp: "item", "item.featured" %}
+                {% assign rec_docs = rec_pool | where: "public", true | where_exp: "item", "item.layout != 'category'" %}
                 <button class="header-nav-item" id="nav-recommend" data-urls="{{ rec_docs | map: 'url' | join: ' ' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5 10.1 10.9 5.5 9l4.6-1.4L12 3z"/><path d="M19 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
                     글 추천

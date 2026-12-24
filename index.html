@@ -24,25 +24,6 @@ regenerate: true
         </div>
     </div>
 
-    {% assign featured_pool = site.concept | concat: site.insight | concat: site.tool | concat: site.adr %}
-    {% assign featured_docs = featured_pool | where: "public", true | where_exp: "item", "item.featured" | sort: "featured" %}
-    <div class="feed-head">
-        <p class="home-section-title" style="margin:0">Selected Writing</p>
-    </div>
-    <ul class="home-feed home-feed--featured">
-        {% for doc in featured_docs %}
-        {% assign url_parts = doc.url | split: "/" %}
-        <li class="home-feed-item">
-            <a class="home-feed-link" href="{{ doc.url | prepend: site.baseurl }}">
-                <span class="home-feed-title">{{ doc.title }}</span>
-                <span class="home-feed-meta">
-                    <span class="home-feed-category">{{ url_parts[2] | replace: "-", " " }}</span>
-                </span>
-            </a>
-        </li>
-        {% endfor %}
-    </ul>
-
     <div class="feed-head">
         <p class="home-section-title" style="margin:0">All Documents</p>
         <div class="feed-tools">
