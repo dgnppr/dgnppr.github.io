@@ -1,62 +1,24 @@
 ---
 ---
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- comment -%} public: true 인 문서만 싣는다. 컬렉션을 추가하면 아래 concat 에도 더한다. {%- endcomment -%}
+{%- assign docs = site.concept | concat: site.insight | concat: site.tool | concat: site.event | concat: site.adr -%}
+{%- if site.problem -%}{%- assign docs = docs | concat: site.problem -%}{%- endif -%}
+{%- assign docs = docs | where: "public", true | where_exp: "item", "item.layout != 'category'" | sort: "url" %}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+        <loc>{{ site.url }}/</loc>
+    </url>
     <url>
         <loc>{{ site.url }}/tags/</loc>
-        <changefreq>daily</changefreq>
-        <priority>0.5</priority>
     </url>
     <url>
-        <loc>{{ site.url }}/wiki/index/</loc>
-        <changefreq>daily</changefreq>
-        <priority>0.5</priority>
+        <loc>{{ site.url }}/decisions/</loc>
     </url>
-{% for post in site.posts %}
+{%- for doc in docs %}
     <url>
-        <loc>{{ site.url }}{{ post.url }}</loc>
-    {% if post.updated == null %}
-        <lastmod>{{ post.date | date_to_xmlschema }}</lastmod>
-    {% else %}
-        <lastmod>{{ post.updated | date_to_xmlschema }}</lastmod>
-    {% endif %}
-    {% if post.sitemap.changefreq == null %}
-        <changefreq>daily</changefreq>
-    {% else %}
-        <changefreq>{{ post.sitemap.changefreq }}</changefreq>
-    {% endif %}
-
-    {% if post.sitemap.priority == null %}
-        <priority>0.5</priority>
-    {% else %}
-        <priority>{{ post.sitemap.priority }}</priority>
-    {% endif %}
+        <loc>{{ site.url }}{{ doc.url | xml_escape }}</loc>
+        <lastmod>{{ doc.updated | default: doc.date | date_to_xmlschema }}</lastmod>
     </url>
-{% endfor %}
-{% assign documents = site.wiki %}
-{% for doc in documents %}
-    {% if doc.public == true and doc.title != 'wiki index'%}
-    <url>
-        <loc>{{ site.url }}{{ doc.url }}</loc>
-        {% if doc.updated == null %}
-            <lastmod>{{ doc.date | date_to_xmlschema }}</lastmod>
-        {% else %}
-            <lastmod>{{ doc.updated | date_to_xmlschema }}</lastmod>
-        {% endif %}
-
-        {% if doc.sitemap.changefreq == null %}
-            <changefreq>daily</changefreq>
-        {% else %}
-            <changefreq>{{ doc.sitemap.changefreq }}</changefreq>
-        {% endif %}
-
-        {% if doc.sitemap.priority == null %}
-            <priority>0.5</priority>
-        {% else %}
-            <priority>{{ doc.sitemap.priority }}</priority>
-        {% endif %}
-    </url>
-    {% endif %}
-{% endfor %}
+{%- endfor %}
 </urlset>
-
