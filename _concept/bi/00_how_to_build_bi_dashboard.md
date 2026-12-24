@@ -120,7 +120,7 @@ FULL OUTER JOIN revenue USING (click_date, channel);
 
 `buyers`는 날짜를 넘어 더할 수 없다. 월요일과 화요일에 모두 산 사람이 두 번 세어진다. 주간 구매자 수가 필요하면 주 단위로 따로 집계하거나 근사 집계용 스케치를 저장한다. 이런 컬럼은 이름이나 설명에 더할 수 없다고 적어 둔다.
 
-대시보드는 이 테이블만 읽게 한다. 차트마다 SQL을 따로 쓰면 어느 한 곳에서 `is_test` 조건이 빠지고, 같은 이름의 매출이 두 가지가 된다. Gold를 어떤 단위로 나눌지는 [메달리언 레이어 글](/concept/data-architect/02_how_to_architect_medallion_well/)에 적었다.
+대시보드는 이 테이블만 읽게 한다. 차트마다 SQL을 따로 쓰면 어느 한 곳에서 `is_test` 조건이 빠지고, 같은 이름의 매출이 두 가지가 된다. Gold를 어떤 단위로 나눌지는 [메달리언 레이어 글](/concept/data-architect/02_how_to_architect_medallion_well/)에 적었다. 같은 지표를 다른 도구에서도 써야 하면 정의를 [시맨틱 레이어](/concept/bi/01_how_to_build_semantic_layer/)로 옮긴다.
 
 ## 화면 배치
 

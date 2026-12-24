@@ -60,10 +60,73 @@
         "무엇을"
       ],
       "content_depth": 0.85,
-      "importance": 1,
-      "depth": 0.85,
+      "importance": 5,
+      "depth": 0.9,
+      "unanswered_questions": 0,
+      "learning_pressure": 0.51
+    },
+    "concept/bi/01_how_to_build_semantic_layer": {
+      "id": "concept/bi/01_how_to_build_semantic_layer",
+      "type": "concept",
+      "title": "시맨틱 레이어를 설계하고 만드는 법",
+      "path": "_concept/bi/01_how_to_build_semantic_layer.md",
+      "status": "complete",
+      "tags": [
+        "semantic-layer",
+        "metrics",
+        "ontology",
+        "data-modeling",
+        "governance"
+      ],
+      "date": "2026-12-25",
+      "confidence": "high",
+      "mentioned_terms": [
+        "채널 × 날짜",
+        "revenue",
+        "매출 - 환불",
+        "search",
+        "roas",
+        "날짜 × 채널"
+      ],
+      "content_depth": 1,
+      "importance": 3,
+      "depth": 0.95,
       "unanswered_questions": 0,
       "learning_pressure": 0.15
+    },
+    "concept/bi/02_semantic_layer_llm_poc": {
+      "id": "concept/bi/02_semantic_layer_llm_poc",
+      "type": "concept",
+      "title": "시맨틱 레이어에 LLM 붙이기",
+      "path": "_concept/bi/02_semantic_layer_llm_poc.md",
+      "status": "complete",
+      "tags": [
+        "semantic-layer",
+        "llm",
+        "text-to-sql",
+        "metrics",
+        "governance"
+      ],
+      "date": "2026-12-25",
+      "confidence": "high",
+      "mentioned_terms": [
+        "metrics",
+        "dimensions",
+        "kind",
+        "query",
+        "clarify",
+        "unsupported",
+        "FULL OUTER JOIN",
+        "UNION ALL",
+        "GROUP BY",
+        "WEEK(MONDAY)",
+        "아직 재지 않았다"
+      ],
+      "content_depth": 1,
+      "importance": 1,
+      "depth": 0.9,
+      "unanswered_questions": 0,
+      "learning_pressure": 0.1
     },
     "concept/data-architect/02_how_to_architect_medallion_well": {
       "id": "concept/data-architect/02_how_to_architect_medallion_well",
@@ -86,10 +149,10 @@
         "SELECT *"
       ],
       "content_depth": 1,
-      "importance": 9,
+      "importance": 11,
       "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 0.9
+      "learning_pressure": 1.1
     },
     "concept/data-architect/03_medallion_advanced_patterns": {
       "id": "concept/data-architect/03_medallion_advanced_patterns",
@@ -120,10 +183,10 @@
         "gmv"
       ],
       "content_depth": 1,
-      "importance": 9,
+      "importance": 11,
       "depth": 0.9,
       "unanswered_questions": 0,
-      "learning_pressure": 0.9
+      "learning_pressure": 1.1
     },
     "concept/data-engineering/00_how_to_use_dataform_well": {
       "id": "concept/data-engineering/00_how_to_use_dataform_well",
@@ -404,6 +467,31 @@
       "type": "references"
     },
     {
+      "from": "concept/bi/01_how_to_build_semantic_layer",
+      "to": "concept/bi/00_how_to_build_bi_dashboard",
+      "type": "extends"
+    },
+    {
+      "from": "concept/bi/01_how_to_build_semantic_layer",
+      "to": "concept/data-architect/02_how_to_architect_medallion_well",
+      "type": "references"
+    },
+    {
+      "from": "concept/bi/01_how_to_build_semantic_layer",
+      "to": "concept/data-architect/03_medallion_advanced_patterns",
+      "type": "references"
+    },
+    {
+      "from": "concept/bi/02_semantic_layer_llm_poc",
+      "to": "concept/bi/01_how_to_build_semantic_layer",
+      "type": "extends"
+    },
+    {
+      "from": "concept/bi/02_semantic_layer_llm_poc",
+      "to": "concept/bi/00_how_to_build_bi_dashboard",
+      "type": "references"
+    },
+    {
       "from": "concept/data-architect/02_how_to_architect_medallion_well",
       "to": "concept/data-architect/03_medallion_advanced_patterns",
       "type": "references"
@@ -481,6 +569,15 @@
   ],
   "content_mentioned_concepts": [
     {
+      "term": "FULL OUTER JOIN",
+      "count": 3,
+      "mentioned_by": [
+        "adr/data-engineering/2026-003-backfill-checklist",
+        "concept/bi/00_how_to_build_bi_dashboard",
+        "concept/bi/02_semantic_layer_llm_poc"
+      ]
+    },
+    {
       "term": "--dry-run",
       "count": 2,
       "mentioned_by": [
@@ -497,11 +594,11 @@
       ]
     },
     {
-      "term": "FULL OUTER JOIN",
+      "term": "revenue",
       "count": 2,
       "mentioned_by": [
-        "adr/data-engineering/2026-003-backfill-checklist",
-        "concept/bi/00_how_to_build_bi_dashboard"
+        "concept/bi/00_how_to_build_bi_dashboard",
+        "concept/bi/01_how_to_build_semantic_layer"
       ]
     },
     {
