@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>{{ page.title }}</title>
+<link rel="canonical" href="{{ page.to | absolute_url }}">
+<meta http-equiv="refresh" content="0; url={{ page.to | relative_url }}">
+</head>
+<body><p>주소가 바뀌었습니다: <a href="{{ page.to | relative_url }}">{{ page.title }}</a></p></body>
+</html>

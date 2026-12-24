@@ -9,10 +9,10 @@ comment     : true
 latex       : true
 status      : complete
 public      : true
-parent      : [[/bi]]
+parent      : [[/ai]]
 confidence  : high
 relations:
-  - { type: extends, target: /concept/bi/01_how_to_build_semantic_layer }
+  - { type: extends, target: /concept/data-architect/12_how_to_build_semantic_layer }
   - { type: references, target: /concept/bi/00_how_to_build_bi_dashboard }
 ---
 
@@ -27,7 +27,7 @@ relations:
 | 결제 매출 | 4억 3,884만 원 | 8억 3,507만 원 | 주문 상품을 조인한 뒤 주문 금액을 더했다 |
 | 구매자 수 | 3,084명 | 3,994명 | 일별 구매자 수를 더했다 |
 
-틀린 쿼리 셋 모두 에러 없이 돈다. LLM이 이런 SQL을 써도 받은 숫자만 봐서는 모른다. 그래서 LLM에는 지표 이름과 기간만 고르게 하고, SQL은 [시맨틱 레이어](/concept/bi/01_how_to_build_semantic_layer/)에 적은 정의로 서버가 만들게 했다.
+틀린 쿼리 셋 모두 에러 없이 돈다. LLM이 이런 SQL을 써도 받은 숫자만 봐서는 모른다. 그래서 LLM에는 지표 이름과 기간만 고르게 하고, SQL은 [시맨틱 레이어](/concept/data-architect/12_how_to_build_semantic_layer/)에 적은 정의로 서버가 만들게 했다.
 
 ## 구조
 

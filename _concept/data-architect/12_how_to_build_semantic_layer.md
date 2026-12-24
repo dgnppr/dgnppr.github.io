@@ -9,7 +9,7 @@ comment     : true
 latex       : true
 status      : complete
 public      : true
-parent      : [[/bi]]
+parent      : [[/data-architect]]
 confidence  : high
 relations:
   - { type: extends, target: /concept/bi/00_how_to_build_bi_dashboard }
@@ -304,7 +304,7 @@ BI 도구가 서비스 계정 하나로 웨어하우스에 접속하면, 웨어�
 
 사람은 숫자가 이상하면 옆자리에 물어본다. LLM은 없는 컬럼을 쓰면 에러가 나지만, 있는 컬럼을 잘못 고르면 틀린 숫자를 그대로 답한다. 테이블 스키마만 주면 맨 앞의 네 쿼리 중 어느 것이든 만들 수 있다. 모델을 더 좋은 것으로 바꿔도 환불을 어느 날짜에서 빼는지는 스키마에 적혀 있지 않다.
 
-metric과 dimension 목록을 주고 고르게 하면 조인과 집계는 엔진이 맡는다. 남는 문제는 어느 metric을 고르느냐다. "이번 달 매출"에 주문일 기준과 환불일 기준 중 무엇을 쓸지는 이름과 설명으로 알려 줘야 하고, 위 예의 `not_for`가 여기에 쓰인다. 답변에는 어떤 metric을 어떤 조건으로 조회했는지 함께 보여 준다. 이 방식으로 만든 PoC는 [시맨틱 레이어에 LLM 붙이기](/concept/bi/02_semantic_layer_llm_poc/)에 적었다.
+metric과 dimension 목록을 주고 고르게 하면 조인과 집계는 엔진이 맡는다. 남는 문제는 어느 metric을 고르느냐다. "이번 달 매출"에 주문일 기준과 환불일 기준 중 무엇을 쓸지는 이름과 설명으로 알려 줘야 하고, 위 예의 `not_for`가 여기에 쓰인다. 답변에는 어떤 metric을 어떤 조건으로 조회했는지 함께 보여 준다. 이 방식으로 만든 PoC는 [시맨틱 레이어에 LLM 붙이기](/concept/ai/02_semantic_layer_llm_poc/)에 적었다.
 
 1번의 질문 목록에 정답을 붙이면 평가셋이 된다. SQL이 비슷한지가 아니라 값이 맞는지로 채점한다. 틀린 답이 나오면 정의부터 고치고 싶어지지만, 원인에 따라 고칠 곳이 다르다. 카카오 발표에서는 셋으로 나눴다.
 
